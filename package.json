@@ -1,0 +1,31 @@
+{
+  "name": "scripture-live",
+  "productName": "Scripture Live",
+  "version": "0.1.0",
+  "description": "Church presentation app that listens to the sermon and brings up Bible verses automatically.",
+  "main": "src/main/main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/*.test.js",
+    "dist:win": "electron-builder --win nsis --x64"
+  },
+  "devDependencies": {
+    "electron": "45.3.4",
+    "electron-builder": "26.18.1"
+  },
+  "build": {
+    "appId": "app.scripturelive.desktop",
+    "productName": "Scripture Live",
+    "files": ["src/**/*", "data/**/*", "package.json"],
+    "extraResources": [{ "from": "vendor/whisper", "to": "whisper", "filter": ["**/*"] }],
+    "directories": { "output": "dist", "buildResources": "build" },
+    "win": { "target": "nsis", "icon": "build/icon.png" },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "Scripture Live"
+    }
+  }
+}

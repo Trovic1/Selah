@@ -1,0 +1,72 @@
+name: Build Windows installer
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  WHISPER_VERSION: v1.9.6
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Run tests
+        run: |
+          npm ci
+          npm test
+
+      - name: Cache speech engine build
+        id: whisper-cache
+        uses: actions/cache@v4
+        with:
+          path: vendor/whisper
+          key: whisper-${{ env.WHISPER_VERSION }}-win-x64-static-v1
+
+      # Builds whisper.cpp's whisper-server.exe as one self-contained file:
+      # static runtime (no Visual C++ redistributable needed), no OpenMP DLL,
+      # AVX2 code paths (any Intel/AMD laptop from ~2014 onwards).
+      - name: Build speech engine (whisper.cpp)
+        if: steps.whisper-cache.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          git clone --depth 1 --branch "$WHISPER_VERSION" https://github.com/ggml-org/whisper.cpp.git whisper-src
+          cmake -S whisper-src -B whisper-build \
+            -DBUILD_SHARED_LIBS=OFF -DGGML_NATIVE=OFF -DGGML_OPENMP=OFF \
+            -DWHISPER_BUILD_TESTS=OFF -DWHISPER_BUILD_EXAMPLES=ON -DWHISPER_SDL2=OFF \
+            -DCMAKE_POLICY_DEFAULT_CMP0091=NEW -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded
+          cmake --build whisper-build --config Release --target whisper-server -j 4
+          mkdir -p vendor/whisper
+          cp whisper-build/bin/Release/whisper-server.exe vendor/whisper/
+          cp whisper-src/LICENSE vendor/whisper/LICENSE-whisper.cpp.txt
+          ls -la vendor/whisper
+
+      - name: Build installer
+        run: npx electron-builder --win nsis --x64 --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: false
+
+      - name: Upload installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: Scripture-Live-Setup
+          path: dist/*.exe
+          if-no-files-found: error
+
+      - name: Attach to GitHub release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*.exe
