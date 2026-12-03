@@ -63,7 +63,7 @@ const DEFAULTS = {
 
 class Store {
   constructor() {
-    this.file = path.join(app.getPath('userData'), 'scripture-live.json');
+    this.file = path.join(app.getPath('userData'), 'selah.json');
     this.data = JSON.parse(JSON.stringify(DEFAULTS));
     try {
       const saved = JSON.parse(fs.readFileSync(this.file, 'utf8'));

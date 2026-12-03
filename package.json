@@ -1,10 +1,11 @@
 {
-  "name": "scripture-live",
-  "productName": "Scripture Live",
+  "name": "selah",
+  "productName": "Selah",
   "version": "0.1.0",
   "description": "Church presentation app that listens to the sermon and brings up Bible verses automatically.",
   "main": "src/main/main.js",
   "private": true,
+  "repository": "github:Trovic1/Selah",
   "scripts": {
     "start": "electron .",
     "test": "node --test test/*.test.js",
@@ -15,8 +16,8 @@
     "electron-builder": "26.18.1"
   },
   "build": {
-    "appId": "app.scripturelive.desktop",
-    "productName": "Scripture Live",
+    "appId": "app.selah.desktop",
+    "productName": "Selah",
     "files": ["src/**/*", "data/**/*", "package.json"],
     "extraResources": [{ "from": "vendor/whisper", "to": "whisper", "filter": ["**/*"] }],
     "directories": { "output": "dist", "buildResources": "build" },
@@ -25,7 +26,7 @@
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
-      "shortcutName": "Scripture Live"
+      "shortcutName": "Selah"
     }
   }
 }

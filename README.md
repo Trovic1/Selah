@@ -1,4 +1,4 @@
-# Scripture Live
+# Selah
 
 Church presentation app for Windows. It listens to the sermon through the mixer
 feed and brings up the Bible verse the preacher mentions. The operator confirms

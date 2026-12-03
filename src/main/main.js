@@ -38,7 +38,7 @@ function createOutput() {
   const common = {
     backgroundColor: '#000000',
     show: false,
-    title: 'Scripture Live — Output',
+    title: 'Selah — Output',
     webPreferences: { preload: path.join(__dirname, '..', 'preload.js'), backgroundThrottling: false },
   };
   if (display) {
@@ -75,7 +75,7 @@ function outputState() {
 function createOperator() {
   operatorWin = new BrowserWindow({
     width: 1440, height: 900, minWidth: 1100, minHeight: 680,
-    backgroundColor: '#0f1115', title: 'Scripture Live', show: false, autoHideMenuBar: true,
+    backgroundColor: '#0f1115', title: 'Selah', show: false, autoHideMenuBar: true,
     webPreferences: { preload: path.join(__dirname, '..', 'preload.js'), backgroundThrottling: false },
   });
   const primary = screen.getPrimaryDisplay();
