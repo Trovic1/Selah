@@ -91,7 +91,7 @@
       </div>
 
       <div class="tab hidden" id="tab-themes" role="tabpanel">
-        <button class="btn" id="newTheme"><i data-icon="plus" data-size="16"></i>New theme</button>
+        <button class="btn primary gallery-btn" id="openGallery"><i data-icon="palette" data-size="16"></i>Browse theme gallery</button>
         <div id="themeList" class="theme-list"></div>
       </div>
     </aside>
@@ -182,6 +182,21 @@
     </section>
   </main>
 
+  <!-- Theme gallery -->
+  <dialog id="galleryDlg" class="dlg gallery" aria-labelledby="galleryTitle">
+    <div class="dlg-head">
+      <div>
+        <h2 id="galleryTitle">Theme gallery</h2>
+        <div class="dlg-sub">Hover a theme to see it move. Pick one for scripture and one for songs.</div>
+      </div>
+      <div class="btn-row">
+        <button class="btn" id="newTheme"><i data-icon="plus" data-size="16"></i>New theme</button>
+        <button class="icon-btn" id="closeGallery" aria-label="Close"><i data-icon="x"></i></button>
+      </div>
+    </div>
+    <div class="dlg-body"><div id="galleryGrid" class="gallery-grid"></div></div>
+  </dialog>
+
   <!-- Settings -->
   <dialog id="settingsDlg" class="dlg" aria-labelledby="settingsTitle">
     <div class="dlg-head">
@@ -218,6 +233,33 @@
           <button class="btn" id="showLog">Show engine log</button>
           <pre id="engineLog" class="log hidden"></pre>
         </details>
+      </section>
+      <section class="set-section" id="setBibles">
+        <h3><i data-icon="book-open" data-size="16"></i>Bible versions</h3>
+        <p class="set-note">KJV, WEB and ASV are built in and work offline. ESV and NIV are copyrighted, so they can't be bundled.
+          Each publisher offers a <b>free key for non-commercial church use</b>. Online versions need internet during service.</p>
+        <div class="key-card">
+          <div class="key-head"><b>ESV</b><span>English Standard Version · Crossway</span><span class="key-status" id="esvStatus"></span></div>
+          <label class="field"><span>ESV API key</span>
+            <div class="btn-row"><input id="esvKey" class="grow" type="password" placeholder="Paste your key" autocomplete="off" spellcheck="false">
+              <button class="btn" id="testEsv">Test</button></div>
+            <small>Get a free key at <a href="https://api.esv.org/" target="_blank">api.esv.org</a> → create an account → "Create an application".</small>
+          </label>
+        </div>
+        <div class="key-card">
+          <div class="key-head"><b>NIV</b><span>New International Version · via API.Bible</span><span class="key-status" id="nivStatus"></span></div>
+          <label class="field"><span>API.Bible key</span>
+            <div class="btn-row"><input id="apiBibleKey" class="grow" type="password" placeholder="Paste your key" autocomplete="off" spellcheck="false">
+              <button class="btn" id="testNiv">Test</button></div>
+            <small>Get a free key at <a href="https://scripture.api.bible/" target="_blank">scripture.api.bible</a>. NIV access depends on your API.Bible plan.</small>
+          </label>
+          <details class="advanced">
+            <summary>Bible ID</summary>
+            <label class="field"><span>API.Bible Bible ID (default is the NIV)</span><input id="nivBibleId" placeholder="78a9f6124f344018-01" spellcheck="false"></label>
+          </details>
+        </div>
+        <p class="set-note small-print">ESV® text © 2001 by Crossway, a publishing ministry of Good News Publishers. Used by permission. <a href="https://www.esv.org/" target="_blank">www.esv.org</a><br>
+          NIV® text © 1973, 1978, 1984, 2011 by Biblica, Inc.® Used by permission. Online versions are kept in memory only (at most 500 ESV verses).</p>
       </section>
       <section class="set-section">
         <h3><i data-icon="book-open" data-size="16"></i>Scripture</h3>

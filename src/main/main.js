@@ -4,11 +4,12 @@ const fs = require('fs');
 const { pathToFileURL } = require('url');
 const { Store } = require('./store');
 const { Whisper } = require('./whisper');
+const { OnlineBibles } = require('./online');
 
 if (!app.requestSingleInstanceLock()) app.quit();
 
 const RENDERER = path.join(__dirname, '..', 'renderer');
-let store, whisper, operatorWin = null, outputWin = null;
+let store, whisper, online, operatorWin = null, outputWin = null;
 let lastSlide = null;
 
 function sendOperator(channel, payload) {
@@ -128,6 +129,8 @@ function registerIpc() {
     }));
   });
 
+  ipcMain.handle('bible:online', (e, code, book, chapter) => online.chapter(code, book, chapter));
+  ipcMain.handle('bible:onlineTest', (e, code) => online.test(code));
   ipcMain.handle('whisper:models', () => whisper.listModels());
   ipcMain.handle('whisper:status', () => whisper.status());
   ipcMain.handle('whisper:download', async (e, name) => { await whisper.download(name); return whisper.listModels(); });
@@ -154,6 +157,7 @@ function registerIpc() {
 
 app.whenReady().then(() => {
   store = new Store();
+  online = new OnlineBibles(() => store.get().settings);
   whisper = new Whisper((type, payload) => sendOperator('whisper:event', { type, ...payload }));
 
   // Allow microphone / line-in access for the operator window.
