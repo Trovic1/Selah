@@ -141,6 +141,8 @@
     }
 
     new ResizeObserver(() => { if (current) show(current, { animate: false }); else layout(); }).observe(container);
+    // Re-fit once a bundled font finishes loading, so text is sized for the real font.
+    if (document.fonts) document.fonts.addEventListener('loadingdone', () => { if (current) show(current, { animate: false }); });
     layout();
     return { show, get current() { return current; } };
   }

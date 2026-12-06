@@ -1,190 +1,285 @@
 <!doctype html>
-<html>
+<html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self' file:; img-src 'self' file: data:; media-src 'self' file: blob: mediastream:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' file:">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' file:; img-src 'self' file: data:; media-src 'self' file: blob: mediastream:; font-src 'self' file:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' file:">
   <title>Selah</title>
+  <link rel="stylesheet" href="fonts.css">
   <link rel="stylesheet" href="render.css">
   <link rel="stylesheet" href="operator.css">
 </head>
 <body>
   <header class="topbar">
-    <div class="brand"><span class="logo">✦</span> Selah</div>
+    <div class="brand" aria-label="Selah">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+        <rect width="32" height="32" rx="8" fill="url(#bm)"/>
+        <defs><linearGradient id="bm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4c1d95"/><stop offset="1" stop-color="#7c3aed"/></linearGradient></defs>
+        <g fill="#e8b85a"><rect x="9" y="11" width="2.4" height="7" rx="1.2"/><rect x="12.8" y="8" width="2.4" height="10" rx="1.2"/><rect x="16.6" y="6" width="2.4" height="12" rx="1.2"/><rect x="20.4" y="9" width="2.4" height="9" rx="1.2"/></g>
+        <path d="M6.5 20.5 15.4 22v4.2l-8.9-1.6zM25.5 20.5 16.6 22v4.2l8.9-1.6z" fill="#fff"/>
+      </svg>
+      <span class="brand-name">Selah</span>
+    </div>
 
-    <div class="seg" id="versionSeg" title="Bible version (the AI switches this when the preacher names a version)"></div>
+    <div class="seg" id="versionSeg" role="radiogroup" aria-label="Bible version"></div>
 
-    <div class="listen">
-      <button id="listenBtn" class="btn listen-btn" title="Start / stop AI listening">
-        <span class="dot"></span><span id="listenLabel">Start listening</span>
+    <div class="listen-cluster">
+      <button id="listenBtn" class="listen-btn" data-state="idle" aria-pressed="false">
+        <span class="listen-icon" aria-hidden="true"><i data-icon="mic"></i></span>
+        <span id="listenLabel">Start listening</span>
       </button>
-      <div class="meter" title="Input level"><div id="meterFill"></div></div>
-      <span id="engineStatus" class="muted small"></span>
+      <div class="meter" role="meter" aria-label="Input level" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <div id="meterFill"></div>
+      </div>
+      <span id="engineStatus" class="engine-status" role="status" aria-live="polite"></span>
     </div>
 
     <div class="spacer"></div>
 
-    <label class="small muted" for="displaySel">Output</label>
-    <select id="displaySel" title="Which screen is the HDMI output"></select>
-    <button id="outputToggle" class="btn" title="Turn the output window on / off">On</button>
-    <button id="settingsBtn" class="btn icon" title="Settings">⚙</button>
+    <div class="output-cluster" id="outputPill">
+      <span class="out-ic" aria-hidden="true"><i data-icon="monitor"></i></span>
+      <label class="sr-only" for="displaySel">Output screen</label>
+      <select id="displaySel" class="bare-select" title="Which screen is the HDMI output"></select>
+      <button id="outputToggle" class="switch" role="switch" aria-checked="true" aria-label="Output on or off">
+        <span class="switch-track"><span class="switch-thumb"></span></span>
+        <span class="switch-text">On</span>
+      </button>
+    </div>
+    <button id="settingsBtn" class="icon-btn" aria-label="Settings" title="Settings"><i data-icon="settings" data-size="20"></i></button>
   </header>
 
-  <main class="layout">
-    <!-- LEFT: library -->
-    <section class="panel left">
-      <nav class="tabs">
-        <button data-tab="bible" class="active">Bible</button>
-        <button data-tab="songs">Songs</button>
-        <button data-tab="themes">Themes</button>
+  <main class="app">
+    <!-- LIBRARY -->
+    <aside class="library" aria-label="Library">
+      <nav class="tabs" role="tablist">
+        <button data-tab="bible" class="active" role="tab" aria-selected="true"><i data-icon="book-open"></i>Bible</button>
+        <button data-tab="songs" role="tab" aria-selected="false"><i data-icon="music"></i>Songs</button>
+        <button data-tab="themes" role="tab" aria-selected="false"><i data-icon="palette"></i>Themes</button>
       </nav>
 
-      <div class="tab" id="tab-bible">
-        <input id="bibleSearch" class="search" placeholder="John 3:16, jn 3 16 or words…  (Ctrl+F)" autocomplete="off">
-        <div id="searchResults" class="results hidden"></div>
-        <div id="bookPicker">
-          <div class="label">Old Testament</div>
+      <div class="tab" id="tab-bible" role="tabpanel">
+        <div class="search-field">
+          <i data-icon="search" data-size="16"></i>
+          <input id="bibleSearch" placeholder="John 3:16 or words" autocomplete="off" aria-label="Search the Bible">
+          <kbd>Ctrl F</kbd>
+        </div>
+        <div id="searchResults" class="results hidden" aria-label="Search results"></div>
+        <div id="bookPicker" class="book-picker">
+          <div class="section-label">Old Testament</div>
           <div class="book-grid" id="otGrid"></div>
-          <div class="label">New Testament</div>
+          <div class="section-label">New Testament</div>
           <div class="book-grid" id="ntGrid"></div>
         </div>
         <div id="chapterPicker" class="hidden">
-          <div class="row"><button class="btn small" id="backToBooks">‹ Books</button><b id="chapterBook"></b></div>
+          <div class="picker-head">
+            <button class="ghost-btn" id="backToBooks"><i data-icon="chevron-left" data-size="16"></i>Books</button>
+            <b id="chapterBook"></b>
+          </div>
           <div class="chapter-grid" id="chapterGrid"></div>
         </div>
       </div>
 
-      <div class="tab hidden" id="tab-songs">
-        <div class="row">
-          <input id="songSearch" class="search" placeholder="Search songs…" autocomplete="off">
+      <div class="tab hidden" id="tab-songs" role="tabpanel">
+        <div class="search-field">
+          <i data-icon="search" data-size="16"></i>
+          <input id="songSearch" placeholder="Search titles and lyrics" autocomplete="off" aria-label="Search songs">
         </div>
-        <div class="row">
-          <button class="btn small" id="newSong">+ New</button>
-          <button class="btn small" id="importSongs">Import .txt</button>
+        <div class="btn-row">
+          <button class="btn" id="newSong"><i data-icon="plus" data-size="16"></i>New song</button>
+          <button class="btn" id="importSongs"><i data-icon="upload" data-size="16"></i>Import .txt</button>
         </div>
-        <div id="songList" class="list"></div>
+        <div id="songList" class="list" role="listbox" aria-label="Songs"></div>
       </div>
 
-      <div class="tab hidden" id="tab-themes">
-        <div class="row"><button class="btn small" id="newTheme">+ New theme</button></div>
+      <div class="tab hidden" id="tab-themes" role="tabpanel">
+        <button class="btn" id="newTheme"><i data-icon="plus" data-size="16"></i>New theme</button>
         <div id="themeList" class="theme-list"></div>
       </div>
-    </section>
+    </aside>
 
-    <!-- CENTER: passage or song slides -->
-    <section class="panel center">
-      <div class="center-head">
-        <div>
-          <div id="centerTitle" class="title">John 3</div>
-          <div id="centerSub" class="muted small"></div>
+    <!-- WORKSPACE -->
+    <section class="workspace">
+      <div class="monitors">
+        <div class="mon-card">
+          <div class="mon-head">
+            <span class="mon-title"><i data-icon="eye" data-size="15"></i>Preview</span>
+            <span id="previewLabel" class="mon-label"></span>
+          </div>
+          <div class="monitor" id="previewMon"></div>
+          <button class="btn primary golive" id="goLive">
+            <span>Show on screen</span><kbd class="kbd-on-primary">Enter</kbd>
+          </button>
         </div>
-        <div class="row">
-          <button class="btn small" id="prevChapter" title="Previous chapter">‹</button>
-          <button class="btn small" id="nextChapter" title="Next chapter">›</button>
-          <button class="btn small hidden" id="editSong">Edit song</button>
+
+        <div class="go-arrow" aria-hidden="true"><i data-icon="arrow-right" data-size="22"></i></div>
+
+        <div class="mon-card live-card" id="liveCard">
+          <div class="mon-head">
+            <span class="mon-title live-title"><span class="on-air">Live</span></span>
+            <span id="liveState" class="state-badge hidden"></span>
+            <span id="liveLabel" class="mon-label"></span>
+          </div>
+          <div class="monitor" id="liveMon"></div>
+          <div class="live-actions">
+            <button class="btn" id="prevBtn" title="Previous verse or slide (Left arrow)"><i data-icon="chevron-left" data-size="16"></i>Prev</button>
+            <button class="btn" id="nextBtn" title="Next verse or slide (Right arrow)">Next<i data-icon="chevron-right" data-size="16"></i></button>
+            <button class="btn" id="clearBtn" title="Remove text, keep background (Esc)"><i data-icon="eraser" data-size="16"></i>Clear</button>
+            <button class="btn" id="blackBtn" title="Black screen (B)" aria-pressed="false"><i data-icon="square" data-size="16"></i>Black</button>
+          </div>
         </div>
       </div>
-      <div id="centerList" class="center-list" tabindex="0"></div>
-      <div class="hint small muted">Click = preview · Double-click = show · Shift-click = select range · Enter = go live · ←/→ = previous/next verse · Esc = clear · B = black</div>
-    </section>
 
-    <!-- RIGHT: monitors + AI -->
-    <section class="panel right">
-      <div class="monitor-head"><span>Preview</span><span id="previewLabel" class="muted small"></span></div>
-      <div class="monitor" id="previewMon"></div>
-      <button class="btn primary golive" id="goLive">Show on screen ⏎</button>
+      <div class="lower">
+        <section class="passage" aria-label="Passage">
+          <div class="passage-head">
+            <div class="passage-titles">
+              <h1 id="centerTitle">John 3</h1>
+              <div id="centerSub" class="sub"></div>
+            </div>
+            <div class="btn-row">
+              <button class="icon-btn bordered" id="prevChapter" aria-label="Previous chapter" title="Previous chapter"><i data-icon="chevron-left"></i></button>
+              <button class="icon-btn bordered" id="nextChapter" aria-label="Next chapter" title="Next chapter"><i data-icon="chevron-right"></i></button>
+              <button class="btn hidden" id="editSong"><i data-icon="pencil" data-size="16"></i>Edit song</button>
+            </div>
+          </div>
+          <div id="centerList" class="center-list" tabindex="0" aria-label="Verses"></div>
+          <div class="shortcuts" aria-label="Keyboard shortcuts">
+            <span><kbd>Click</kbd> preview</span>
+            <span><kbd>Double-click</kbd> show</span>
+            <span><kbd>Shift</kbd>+click range</span>
+            <span><kbd>Enter</kbd> go live</span>
+            <span><kbd>←</kbd><kbd>→</kbd> prev / next</span>
+            <span><kbd>Esc</kbd> clear</span>
+            <span><kbd>B</kbd> black</span>
+          </div>
+        </section>
 
-      <div class="monitor-head live"><span><span class="live-dot"></span>Live</span><span id="liveLabel" class="muted small"></span></div>
-      <div class="monitor" id="liveMon"></div>
-      <div class="row live-actions">
-        <button class="btn" id="clearBtn" title="Remove text, keep background (Esc)">Clear</button>
-        <button class="btn" id="blackBtn" title="Black screen (B)">Black</button>
-        <button class="btn" id="prevBtn" title="Previous verse/slide (←)">‹ Prev</button>
-        <button class="btn" id="nextBtn" title="Next verse/slide (→)">Next ›</button>
-      </div>
+        <aside class="ai" aria-label="AI detection">
+          <div class="ai-head">
+            <span class="ai-title"><i data-icon="sparkles" data-size="16"></i>AI detection</span>
+          </div>
 
-      <div class="ai">
-        <div class="ai-head">
-          <b>AI detection</b>
-          <label class="toggle small"><input type="checkbox" id="autoPreview"> auto-preview</label>
-          <label class="toggle small"><input type="checkbox" id="autoVersion"> follow version</label>
-        </div>
-        <div id="suggestions" class="suggestions"><div class="empty muted small">Detected verses will appear here.</div></div>
-        <div class="label">Live transcript</div>
-        <div id="transcript" class="transcript muted small"></div>
+          <div id="aiSetup" class="setup-card hidden">
+            <div class="setup-title"><i data-icon="info" data-size="16"></i>Set up AI listening</div>
+            <ol class="setup-steps">
+              <li id="stepInput">Choose the audio input (mixer feed)</li>
+              <li id="stepModel">Download a speech model (one time)</li>
+              <li>Press <b>Start listening</b></li>
+            </ol>
+            <button class="btn primary" id="openSetup">Open setup</button>
+          </div>
+
+          <div class="ai-toggles">
+            <label class="check"><input type="checkbox" id="autoPreview"><span>Auto-preview detected verses</span></label>
+            <label class="check"><input type="checkbox" id="autoVersion"><span>Follow the version the preacher names</span></label>
+          </div>
+
+          <div id="suggestions" class="suggestions" aria-live="polite" aria-label="Detected verses"></div>
+
+          <div class="section-label transcript-label"><i data-icon="audio-lines" data-size="14"></i>Live transcript</div>
+          <div id="transcript" class="transcript"></div>
+        </aside>
       </div>
     </section>
   </main>
 
   <!-- Settings -->
-  <dialog id="settingsDlg" class="dlg">
-    <h2>Settings</h2>
-    <h3>AI listening</h3>
-    <label>Audio input (mixer / line-in / mic)<select id="micSel"></select></label>
-    <label>Speech model<select id="modelSel"></select></label>
-    <div id="modelInfo" class="small muted"></div>
-    <div class="row">
-      <button class="btn" id="downloadModel">Download model</button>
-      <button class="btn" id="importModel">I already have the file…</button>
+  <dialog id="settingsDlg" class="dlg" aria-labelledby="settingsTitle">
+    <div class="dlg-head">
+      <h2 id="settingsTitle">Settings</h2>
+      <button class="icon-btn" id="closeSettingsX" aria-label="Close"><i data-icon="x"></i></button>
     </div>
-    <div id="downloadProgress" class="progress hidden"><div></div></div>
-    <label>Sensitivity <input type="range" id="sensitivity" min="0" max="1" step="0.05">
-      <span class="small muted">Lower if background music triggers it; raise if quiet speech is missed.</span></label>
-    <label>CPU threads (0 = automatic)<input type="number" id="threads" min="0" max="32"></label>
-    <details>
-      <summary class="small">Advanced</summary>
-      <label>Speech engine location (leave empty for the built-in one)
-        <div class="row"><input id="whisperPath" placeholder="built-in"><button class="btn small" id="pickWhisper">Browse…</button></div>
-      </label>
-      <button class="btn small" id="showLog">Show engine log</button>
-      <pre id="engineLog" class="log hidden"></pre>
-    </details>
-    <h3>Scripture</h3>
-    <label class="toggle"><input type="checkbox" id="combineRanges"> Show short verse ranges on one slide</label>
-    <div class="row end"><button class="btn primary" id="closeSettings">Done</button></div>
+    <div class="dlg-body">
+      <section class="set-section">
+        <h3><i data-icon="mic" data-size="16"></i>AI listening</h3>
+        <label class="field"><span>Audio input</span>
+          <select id="micSel"></select>
+          <small>Use the mixer's aux / line out through a USB audio interface for the cleanest sound.</small>
+        </label>
+        <label class="field"><span>Speech model</span><select id="modelSel"></select></label>
+        <div id="modelInfo" class="model-info"></div>
+        <div class="btn-row">
+          <button class="btn primary" id="downloadModel"><i data-icon="download" data-size="16"></i>Download model</button>
+          <button class="btn" id="importModel"><i data-icon="folder-open" data-size="16"></i>I already have the file</button>
+        </div>
+        <div id="downloadProgress" class="progress hidden" role="progressbar" aria-label="Model download"><div></div></div>
+        <label class="field"><span>Sensitivity</span>
+          <input type="range" id="sensitivity" min="0" max="1" step="0.05">
+          <small>Lower it if background music triggers the AI. Raise it if quiet speech is missed.</small>
+        </label>
+        <label class="field"><span>CPU threads</span>
+          <input type="number" id="threads" min="0" max="32">
+          <small>0 = automatic.</small>
+        </label>
+        <details class="advanced">
+          <summary>Advanced</summary>
+          <label class="field"><span>Speech engine location</span>
+            <div class="btn-row"><input id="whisperPath" placeholder="Built-in (leave empty)" class="grow"><button class="btn" id="pickWhisper">Browse</button></div>
+          </label>
+          <button class="btn" id="showLog">Show engine log</button>
+          <pre id="engineLog" class="log hidden"></pre>
+        </details>
+      </section>
+      <section class="set-section">
+        <h3><i data-icon="book-open" data-size="16"></i>Scripture</h3>
+        <label class="check"><input type="checkbox" id="combineRanges"><span>Show short verse ranges on one slide</span></label>
+      </section>
+    </div>
+    <div class="dlg-foot"><button class="btn primary" id="closeSettings">Done</button></div>
   </dialog>
 
   <!-- Song editor -->
-  <dialog id="songDlg" class="dlg wide">
-    <h2 id="songDlgTitle">Song</h2>
-    <div class="row">
-      <label class="grow">Title<input id="songTitle"></label>
-      <label>Author<input id="songAuthor"></label>
-      <label>CCLI #<input id="songCcli" size="10"></label>
+  <dialog id="songDlg" class="dlg wide" aria-labelledby="songDlgTitle">
+    <div class="dlg-head">
+      <h2 id="songDlgTitle">Song</h2>
+      <button class="icon-btn" id="cancelSongX" aria-label="Close"><i data-icon="x"></i></button>
     </div>
-    <label>Lyrics — leave a blank line between slides. A first line like "Verse 1" or "Chorus" is used as the slide label.
-      <textarea id="songLyrics" rows="18"></textarea></label>
-    <div class="row end">
-      <button class="btn danger" id="deleteSong">Delete</button>
+    <div class="dlg-body">
+      <div class="field-row">
+        <label class="field grow"><span>Title</span><input id="songTitle"></label>
+        <label class="field"><span>Author</span><input id="songAuthor"></label>
+        <label class="field"><span>CCLI #</span><input id="songCcli" size="10"></label>
+      </div>
+      <label class="field"><span>Lyrics</span>
+        <textarea id="songLyrics" rows="18" spellcheck="false"></textarea>
+        <small>Leave a blank line between slides. A first line like "Verse 1" or "Chorus" becomes the slide label.</small>
+      </label>
+    </div>
+    <div class="dlg-foot">
+      <button class="btn danger" id="deleteSong"><i data-icon="trash-2" data-size="16"></i>Delete</button>
       <div class="spacer"></div>
       <button class="btn" id="cancelSong">Cancel</button>
-      <button class="btn primary" id="saveSong">Save</button>
+      <button class="btn primary" id="saveSong"><i data-icon="check" data-size="16"></i>Save</button>
     </div>
   </dialog>
 
   <!-- Theme editor -->
-  <dialog id="themeDlg" class="dlg wide">
-    <h2>Theme</h2>
-    <div class="theme-edit">
+  <dialog id="themeDlg" class="dlg wide" aria-labelledby="themeDlgTitle">
+    <div class="dlg-head">
+      <h2 id="themeDlgTitle">Theme</h2>
+      <button class="icon-btn" id="cancelThemeX" aria-label="Close"><i data-icon="x"></i></button>
+    </div>
+    <div class="dlg-body theme-edit">
       <div class="theme-form" id="themeForm"></div>
-      <div>
+      <div class="theme-side">
         <div class="monitor" id="themePreview"></div>
-        <div class="row">
-          <button class="btn small" data-sample="verse">Sample verse</button>
-          <button class="btn small" data-sample="long">Long passage</button>
-          <button class="btn small" data-sample="song">Song lyrics</button>
+        <div class="seg small" role="group" aria-label="Preview sample">
+          <button data-sample="verse" class="active">Verse</button>
+          <button data-sample="long">Long passage</button>
+          <button data-sample="song">Song lyrics</button>
         </div>
       </div>
     </div>
-    <div class="row end">
-      <button class="btn danger" id="deleteTheme">Delete</button>
+    <div class="dlg-foot">
+      <button class="btn danger" id="deleteTheme"><i data-icon="trash-2" data-size="16"></i>Delete</button>
       <div class="spacer"></div>
       <button class="btn" id="cancelTheme">Cancel</button>
-      <button class="btn primary" id="saveTheme">Save</button>
+      <button class="btn primary" id="saveTheme"><i data-icon="check" data-size="16"></i>Save</button>
     </div>
   </dialog>
 
-  <div id="toast" class="toast hidden"></div>
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
+  <script src="icons.js"></script>
   <script src="../shared/books.js"></script>
   <script src="../shared/refparser.js"></script>
   <script src="render.js"></script>

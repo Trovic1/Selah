@@ -7,31 +7,31 @@ const uid = () => Math.random().toString(36).slice(2, 10);
 
 const DEFAULT_THEMES = [
   {
-    id: 'classic', name: 'Classic Navy', layout: 'full',
-    bgType: 'gradient', bgColor: '#0b1a3a', bgColor2: '#1d3b75', bgMedia: '', bgDim: 0,
-    fontFamily: 'Segoe UI, Arial, sans-serif', fontWeight: 600, textColor: '#ffffff', maxFontSize: 84,
-    align: 'center', shadow: true, refColor: '#f3c969', refSize: 48, refPosition: 'bottom',
+    id: 'classic', name: 'Selah Night', layout: 'full',
+    bgType: 'gradient', bgColor: '#120a2a', bgColor2: '#3b1d7a', bgMedia: '', bgDim: 0,
+    fontFamily: 'Inter, sans-serif', fontWeight: 600, textColor: '#ffffff', maxFontSize: 84,
+    align: 'center', shadow: true, refColor: '#e8b85a', refSize: 48, refPosition: 'bottom',
     padding: 110, boxColor: '#000000', boxOpacity: 0,
   },
   {
     id: 'sunrise', name: 'Warm Sunrise', layout: 'full',
     bgType: 'gradient', bgColor: '#3a1010', bgColor2: '#c25a1d', bgMedia: '', bgDim: 0,
-    fontFamily: 'Georgia, serif', fontWeight: 500, textColor: '#fff8ec', maxFontSize: 84,
+    fontFamily: 'Lora, serif', fontWeight: 500, textColor: '#fff8ec', maxFontSize: 84,
     align: 'center', shadow: true, refColor: '#ffe2a8', refSize: 46, refPosition: 'bottom',
     padding: 110, boxColor: '#000000', boxOpacity: 0,
   },
   {
     id: 'plain', name: 'Plain Black', layout: 'full',
     bgType: 'color', bgColor: '#000000', bgColor2: '#000000', bgMedia: '', bgDim: 0,
-    fontFamily: 'Arial, sans-serif', fontWeight: 700, textColor: '#ffffff', maxFontSize: 90,
+    fontFamily: 'Montserrat, sans-serif', fontWeight: 700, textColor: '#ffffff', maxFontSize: 90,
     align: 'center', shadow: false, refColor: '#bbbbbb', refSize: 46, refPosition: 'bottom',
     padding: 100, boxColor: '#000000', boxOpacity: 0,
   },
   {
     id: 'lower-green', name: 'Lower Third (green screen)', layout: 'lower',
     bgType: 'color', bgColor: '#00b140', bgColor2: '#00b140', bgMedia: '', bgDim: 0,
-    fontFamily: 'Segoe UI, Arial, sans-serif', fontWeight: 600, textColor: '#ffffff', maxFontSize: 54,
-    align: 'left', shadow: false, refColor: '#f3c969', refSize: 36, refPosition: 'top',
+    fontFamily: 'Inter, sans-serif', fontWeight: 600, textColor: '#ffffff', maxFontSize: 54,
+    align: 'left', shadow: false, refColor: '#e8b85a', refSize: 36, refPosition: 'top',
     padding: 60, boxColor: '#101820', boxOpacity: 0.92,
   },
 ];

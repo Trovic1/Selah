@@ -1,0 +1,6 @@
+/* Fonts bundled with the app (SIL Open Font License) so slides look right offline. */
+@font-face { font-family: 'Inter'; src: url('fonts/inter-latin-wght-normal.woff2') format('woff2-variations'); font-weight: 100 900; font-style: normal; font-display: block; }
+@font-face { font-family: 'Montserrat'; src: url('fonts/montserrat-latin-wght-normal.woff2') format('woff2-variations'); font-weight: 100 900; font-style: normal; font-display: block; }
+@font-face { font-family: 'Lora'; src: url('fonts/lora-latin-wght-normal.woff2') format('woff2-variations'); font-weight: 100 900; font-style: normal; font-display: block; }
+@font-face { font-family: 'Playfair Display'; src: url('fonts/playfair-display-latin-wght-normal.woff2') format('woff2-variations'); font-weight: 100 900; font-style: normal; font-display: block; }
+@font-face { font-family: 'Oswald'; src: url('fonts/oswald-latin-wght-normal.woff2') format('woff2-variations'); font-weight: 100 900; font-style: normal; font-display: block; }

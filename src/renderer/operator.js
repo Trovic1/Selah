@@ -16,6 +16,12 @@
   };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const uid = () => Math.random().toString(36).slice(2, 10);
+  const icon = (name, size) => {
+    const t = document.createElement('template');
+    t.innerHTML = Icons.icon(name, size);
+    return t.content.firstChild;
+  };
+  Icons.hydrate();
 
   const VERSIONS = [
     { code: 'KJV', name: 'King James Version' },
@@ -46,7 +52,7 @@
   let toastTimer;
   function toast(msg, err) {
     const t = $('#toast');
-    t.textContent = msg;
+    t.replaceChildren(icon(err ? 'circle-alert' : 'check', 16), document.createTextNode(msg));
     t.className = 'toast' + (err ? ' err' : '');
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => t.classList.add('hidden'), err ? 6000 : 2500);
@@ -152,11 +158,12 @@
     if (!m) return;
     const slide = meta ? buildSlide(m) : state.preview.slide;
     state.live = { meta: m, slide };
+    state.everShown = true;
     state.black = false;
     await window.api.output.show(slide);
     liveR.show(slide);
     $('#liveLabel').textContent = metaLabel(m);
-    $('#blackBtn').classList.remove('on');
+    updateLiveState();
     if (m.type === 'verse') state.context = { book: m.book, chapter: m.chapter };
     markCenter();
   }
@@ -169,8 +176,20 @@
     window.api.output.show(slide);
     liveR.show(slide);
     $('#liveLabel').textContent = '';
-    $('#blackBtn').classList.remove('on');
+    updateLiveState();
     markCenter();
+  }
+
+  function updateLiveState() {
+    const onAir = !!state.live && !state.black;
+    $('#liveCard').classList.toggle('is-live', onAir);
+    $('#outputPill').classList.toggle('is-live', onAir);
+    const badge = $('#liveState');
+    badge.className = 'state-badge' + (state.black ? ' black' : '');
+    badge.textContent = state.black ? 'BLACK' : state.live ? '' : state.everShown ? 'CLEAR' : 'NOTHING SHOWN';
+    badge.classList.toggle('hidden', !badge.textContent);
+    $('#blackBtn').classList.toggle('on', state.black);
+    $('#blackBtn').setAttribute('aria-pressed', String(state.black));
   }
 
   function toggleBlack() {
@@ -178,7 +197,7 @@
     const slide = state.black ? { kind: 'black' } : (state.live ? state.live.slide : { kind: 'clear', theme: themeById(S.scriptureTheme) });
     window.api.output.show(slide);
     liveR.show(slide);
-    $('#blackBtn').classList.toggle('on', state.black);
+    updateLiveState();
   }
 
   function stepLive(dir) {
@@ -214,6 +233,7 @@
     seg.innerHTML = '';
     VERSIONS.forEach((v) => seg.append(el('button', {
       class: v.code === state.version ? 'active' : '', title: v.name,
+      role: 'radio', 'aria-checked': String(v.code === state.version),
       onclick: () => setVersion(v.code),
     }, v.code)));
   }
@@ -276,14 +296,14 @@
     $('#prevChapter').classList.toggle('hidden', state.mode !== 'bible');
     $('#nextChapter').classList.toggle('hidden', state.mode !== 'bible');
     if (state.mode === 'bible') {
-      $('#centerTitle').textContent = `${BOOKS[state.book].name} ${state.chapter}`;
+      $('#centerTitle').textContent = `${bookLabel(state.book)} ${state.chapter}`;
       $('#centerSub').textContent = VERSIONS.find((v) => v.code === state.version).name;
       const verses = bibles[state.version].books[state.book][state.chapter - 1] || [];
       list.replaceChildren(...verses.map((t, i) => el('div', {
         class: 'verse' + (t ? '' : ' empty'), 'data-v': i + 1,
         onclick: (e) => clickVerse(i + 1, e),
         ondblclick: () => { clickVerse(i + 1, {}); goLive(); },
-      }, el('div', { class: 'n' }, String(i + 1)), el('div', { class: 't' }, t || '(not in this translation)'))));
+      }, el('div', { class: 'n' }, String(i + 1)), el('div', { class: 't' }, t || '(not in this translation)'), el('span', { class: 'tag' }))));
     } else {
       const song = data.songs.find((s) => s.id === state.songId);
       $('#centerTitle').textContent = song ? song.title : 'Song';
@@ -293,7 +313,8 @@
         class: 'slide-card', 'data-i': i,
         onclick: () => setPreview({ type: 'song', songId: song.id, index: i }),
         ondblclick: () => { const m = { type: 'song', songId: song.id, index: i }; setPreview(m); goLive(m); },
-      }, s.label ? el('div', { class: 'lbl' }, s.label) : null, s.text)));
+      }, el('div', { class: 'lbl' }, el('span', {}, s.label || `Slide ${i + 1}`), el('span', { class: 'tag' })), s.text)));
+      if (!slides.length) list.replaceChildren(emptyState('music', 'This song has no lyrics yet.', 'Click "Edit song" to add some.'));
     }
     markCenter();
   }
@@ -315,14 +336,29 @@
         d.classList.toggle('preview', inM(pm));
         d.classList.toggle('live', inM(lm));
         d.classList.toggle('sel', !!state.sel && v >= state.sel.start && v <= state.sel.end);
+        setTag(d, inM(lm) ? 'live' : inM(pm) ? 'prev' : null);
       });
     } else {
       $$('#centerList .slide-card').forEach((d) => {
         const i = +d.dataset.i;
-        d.classList.toggle('preview', !!pm && pm.type === 'song' && pm.songId === state.songId && pm.index === i);
-        d.classList.toggle('live', !!lm && lm.type === 'song' && lm.songId === state.songId && lm.index === i);
+        const isP = !!pm && pm.type === 'song' && pm.songId === state.songId && pm.index === i;
+        const isL = !!lm && lm.type === 'song' && lm.songId === state.songId && lm.index === i;
+        d.classList.toggle('preview', isP);
+        d.classList.toggle('live', isL);
+        setTag(d, isL ? 'live' : isP ? 'prev' : null);
       });
     }
+  }
+
+  function setTag(row, kind) {
+    const tag = row.querySelector('.tag');
+    if (!tag) return;
+    tag.className = 'tag' + (kind ? ` row-tag ${kind}` : '');
+    tag.textContent = kind === 'live' ? 'Live' : kind === 'prev' ? 'Preview' : '';
+  }
+
+  function emptyState(ic, title, hint) {
+    return el('div', { class: 'empty-state' }, icon(ic, 22), el('b', {}, title), hint ? el('span', {}, hint) : null);
   }
 
   function scrollToCurrent() {
@@ -403,8 +439,10 @@
       class: 'item' + (state.mode === 'song' && state.songId === s.id ? ' cur' : ''),
       onclick: () => { state.mode = 'song'; state.songId = s.id; renderSongs(); renderCenter(); },
       ondblclick: () => editSong(s.id),
-    }, s.title)));
-    if (!songs.length) $('#songList').append(el('div', { class: 'muted small empty' }, 'No songs yet.'));
+      role: 'option', tabindex: '0', 'aria-selected': String(state.mode === 'song' && state.songId === s.id),
+      onkeydown: (e) => { if (e.key === 'Enter') e.currentTarget.click(); },
+    }, icon('music', 16), el('span', {}, s.title))));
+    if (!songs.length) $('#songList').append(emptyState('music', q ? 'No songs match.' : 'No songs yet.', q ? '' : 'Add one with "New song" or import .txt files.'));
   }
   $('#songSearch').addEventListener('input', renderSongs);
 
@@ -422,6 +460,7 @@
   $('#newSong').onclick = () => editSong(null);
   $('#editSong').onclick = () => state.songId && editSong(state.songId);
   $('#cancelSong').onclick = () => $('#songDlg').close();
+  $('#cancelSongX').onclick = () => $('#songDlg').close();
   $('#saveSong').onclick = () => {
     const s = {
       id: editingSong.id, title: $('#songTitle').value.trim() || 'Untitled',
@@ -433,6 +472,7 @@
     $('#songDlg').close();
     state.mode = 'song'; state.songId = s.id;
     renderSongs(); renderCenter();
+    toast(`Saved "${s.title}"`);
   };
   $('#deleteSong').onclick = () => {
     if (!confirm(`Delete "${editingSong.title}"?`)) return;
@@ -458,14 +498,16 @@
   function renderThemes() {
     $('#themeList').replaceChildren(...data.themes.map((t) => {
       const mon = el('div', { class: 'monitor' });
+      const useS = S.scriptureTheme === t.id, useM = S.songTheme === t.id;
       const card = el('div', { class: 'theme-card' }, mon, el('div', { class: 'meta' },
-        el('div', { class: 'row' }, el('b', { class: 'grow' }, t.name),
-          S.scriptureTheme === t.id ? el('span', { class: 'pill' }, 'Scripture') : null,
-          S.songTheme === t.id ? el('span', { class: 'pill' }, 'Songs') : null),
-        el('div', { class: 'row' },
-          el('button', { class: 'btn small', onclick: () => { S.scriptureTheme = t.id; saveSettings(); renderThemes(); refreshSlides(); } }, 'Use for scripture'),
-          el('button', { class: 'btn small', onclick: () => { S.songTheme = t.id; saveSettings(); renderThemes(); refreshSlides(); } }, 'Use for songs'),
-          el('button', { class: 'btn small', onclick: () => editTheme(t.id) }, 'Edit'))));
+        el('div', { class: 'name-row' }, el('b', {}, t.name),
+          useS ? el('span', { class: 'pill gold' }, 'Scripture') : null,
+          useM ? el('span', { class: 'pill' }, 'Songs') : null,
+          el('button', { class: 'icon-btn', 'aria-label': `Edit ${t.name}`, title: 'Edit theme', onclick: () => editTheme(t.id) }, icon('pencil', 16))),
+        el('div', { class: 'btn-row' },
+          useS ? null : el('button', { class: 'btn', onclick: () => { S.scriptureTheme = t.id; saveSettings(); renderThemes(); refreshSlides(); toast(`"${t.name}" is now the scripture theme`); } }, 'Use for scripture'),
+          useM ? null : el('button', { class: 'btn', onclick: () => { S.songTheme = t.id; saveSettings(); renderThemes(); refreshSlides(); toast(`"${t.name}" is now the song theme`); } }, 'Use for songs'),
+        )));
       requestAnimationFrame(() => SlideRender.mount(mon).show({ ...SAMPLE.verse(), theme: t }, { animate: false }));
       return card;
     }));
@@ -475,21 +517,30 @@
     if (state.preview) setPreview(state.preview.meta);
   }
 
-  const FONTS = ['Segoe UI, Arial, sans-serif', 'Arial, sans-serif', 'Calibri, sans-serif', 'Georgia, serif', 'Times New Roman, serif',
-    'Cambria, serif', 'Trebuchet MS, sans-serif', 'Verdana, sans-serif', 'Tahoma, sans-serif', 'Impact, sans-serif', 'Segoe Script, cursive'];
+  // The first five are bundled with Selah, so they look the same on every computer.
+  const FONTS = [['Inter, sans-serif', 'Inter (built in)'], ['Montserrat, sans-serif', 'Montserrat (built in)'],
+    ['Lora, serif', 'Lora (built in)'], ['Playfair Display, serif', 'Playfair Display (built in)'], ['Oswald, sans-serif', 'Oswald (built in)'],
+    ['Segoe UI, Arial, sans-serif', 'Segoe UI'], ['Arial, sans-serif', 'Arial'], ['Calibri, sans-serif', 'Calibri'],
+    ['Georgia, serif', 'Georgia'], ['Times New Roman, serif', 'Times New Roman'], ['Cambria, serif', 'Cambria'],
+    ['Trebuchet MS, sans-serif', 'Trebuchet MS'], ['Verdana, sans-serif', 'Verdana'], ['Impact, sans-serif', 'Impact']];
   const FIELDS = [
+    ['#General'],
     ['name', 'Name', 'text'],
     ['layout', 'Layout', 'select', [['full', 'Full screen'], ['lower', 'Lower third (bottom bar)']]],
+    ['#Background'],
     ['bgType', 'Background', 'select', [['color', 'Solid colour'], ['gradient', 'Gradient'], ['image', 'Image'], ['video', 'Video (loops)']]],
     [['bgColor', 'Colour', 'color'], ['bgColor2', 'Gradient colour 2', 'color']],
     ['bgMedia', 'Image / video file', 'media'],
     ['bgDim', 'Darken background', 'range', 0, 0.85, 0.05],
+    ['#Text'],
     ['fontFamily', 'Font', 'font'],
     [['textColor', 'Text colour', 'color'], ['fontWeight', 'Weight', 'select', [['400', 'Normal'], ['500', 'Medium'], ['600', 'Semi-bold'], ['700', 'Bold'], ['800', 'Extra bold']]]],
     ['maxFontSize', 'Max text size', 'range', 30, 140, 2],
     [['align', 'Alignment', 'select', [['center', 'Centre'], ['left', 'Left'], ['right', 'Right']]], ['shadow', 'Text shadow', 'check']],
+    ['#Reference'],
     [['refColor', 'Reference colour', 'color'], ['refPosition', 'Reference position', 'select', [['bottom', 'Below text'], ['top', 'Above text']]]],
     ['refSize', 'Reference size', 'range', 20, 80, 2],
+    ['#Layout'],
     ['padding', 'Margins', 'range', 20, 260, 5],
     [['boxColor', 'Text box colour', 'color'], ['boxOpacity', 'Text box opacity', 'range', 0, 1, 0.05]],
   ];
@@ -500,6 +551,7 @@
     editingTheme = JSON.parse(JSON.stringify(t));
     editingTheme._new = !id;
     $('#deleteTheme').classList.toggle('hidden', !id || data.themes.length <= 1);
+    $('#themeDlgTitle').textContent = id ? `Edit theme — ${t.name}` : 'New theme';
     buildThemeForm();
     $('#themeDlg').showModal();
     if (!themePrev) themePrev = SlideRender.mount($('#themePreview'));
@@ -508,7 +560,11 @@
   function updateThemePreview() {
     if (themePrev) themePrev.show({ ...SAMPLE[themeSample](), theme: { ...editingTheme } }, { animate: false });
   }
-  $$('[data-sample]').forEach((b) => (b.onclick = () => { themeSample = b.dataset.sample; updateThemePreview(); }));
+  $$('[data-sample]').forEach((b) => (b.onclick = () => {
+    themeSample = b.dataset.sample;
+    $$('[data-sample]').forEach((x) => x.classList.toggle('active', x === b));
+    updateThemePreview();
+  }));
 
   function field([key, label, type, a, b, c]) {
     const t = editingTheme;
@@ -518,39 +574,54 @@
     else if (type === 'color') input = el('input', { type: 'color', value: t[key] || '#000000' }), input.oninput = () => set(input.value);
     else if (type === 'range') {
       input = el('input', { type: 'range', min: a, max: b, step: c, value: t[key] ?? a });
-      input.oninput = () => set(+input.value);
+      const fmt = (v) => (b <= 1 ? Math.round(v * 100) + '%' : v + 'px');
+      const out = el('output', {}, fmt(+input.value));
+      input.oninput = () => { set(+input.value); out.textContent = fmt(+input.value); };
+      return el('label', { class: 'field' }, el('span', {}, label), el('div', { class: 'range-row' }, input, out));
     } else if (type === 'check') {
       input = el('input', { type: 'checkbox' }); input.checked = !!t[key]; input.onchange = () => set(input.checked);
-      return el('label', { class: 'toggle' }, input, label);
+      return el('label', { class: 'check', style: 'margin-top:26px' }, input, el('span', {}, label));
     } else if (type === 'select') {
       input = el('select', {}, ...a.map(([v, l]) => el('option', { value: v }, l)));
       input.value = String(t[key]);
       input.onchange = () => { set(/^\d+$/.test(input.value) ? +input.value : input.value); if (key === 'bgType') buildThemeForm(); };
     } else if (type === 'font') {
-      input = el('input', { list: 'fontList', value: t[key] || '' });
-      input.oninput = () => set(input.value);
-      return el('label', {}, label, input, el('datalist', { id: 'fontList' }, ...FONTS.map((f) => el('option', { value: f }))));
+      const known = FONTS.some(([v]) => v === t[key]);
+      input = el('select', {}, ...FONTS.map(([v, l]) => el('option', { value: v, style: `font-family:${v}` }, l)),
+        known ? null : el('option', { value: t[key] || '' }, t[key] || 'Custom'));
+      input.value = t[key] || FONTS[0][0];
+      input.onchange = () => set(input.value);
     } else if (type === 'media') {
       if (t.bgType !== 'image' && t.bgType !== 'video') return null;
-      const name = el('span', { class: 'small muted' }, t.bgMedia ? decodeURIComponent(t.bgMedia.split('/').pop()) : 'None chosen');
-      const btn = el('button', { class: 'btn small', onclick: async () => {
+      const name = el('small', {}, t.bgMedia ? decodeURIComponent(t.bgMedia.split('/').pop()).replace(/^\d+-/, '') : 'No file chosen');
+      const btn = el('button', { class: 'btn', type: 'button', onclick: async () => {
         const r = await window.api.media.pick();
         if (r) { t.bgMedia = r.url; t.bgType = r.type; buildThemeForm(); updateThemePreview(); }
-      } }, 'Choose file…');
-      return el('label', {}, label, el('div', { class: 'row' }, btn, name));
+      } }, icon('folder-open', 16), 'Choose file');
+      return el('div', { class: 'field' }, el('span', {}, label), el('div', { class: 'btn-row' }, btn, name));
     }
-    return el('label', {}, label, input);
+    return el('label', { class: 'field' }, el('span', {}, label), input);
   }
 
   function buildThemeForm() {
     const form = $('#themeForm');
-    form.replaceChildren(...FIELDS.map((f) => Array.isArray(f[0])
-      ? el('div', { class: 'two' }, ...f.map(field))
-      : field(f)).filter(Boolean));
+    const sets = [];
+    let cur = null;
+    for (const f of FIELDS) {
+      if (typeof f[0] === 'string' && f[0].startsWith('#')) {
+        cur = el('fieldset', {}, el('legend', {}, f[0].slice(1)));
+        sets.push(cur);
+        continue;
+      }
+      const node = Array.isArray(f[0]) ? el('div', { class: 'two' }, ...f.map(field).filter(Boolean)) : field(f);
+      if (node) cur.append(node);
+    }
+    form.replaceChildren(...sets);
   }
 
   $('#newTheme').onclick = () => editTheme(null);
   $('#cancelTheme').onclick = () => $('#themeDlg').close();
+  $('#cancelThemeX').onclick = () => $('#themeDlg').close();
   $('#saveTheme').onclick = () => {
     const t = { ...editingTheme };
     delete t._new;
@@ -574,7 +645,7 @@
 
   // ---------------- tabs ----------------
   $$('.tabs button').forEach((b) => (b.onclick = () => {
-    $$('.tabs button').forEach((x) => x.classList.toggle('active', x === b));
+    $$('.tabs button').forEach((x) => { x.classList.toggle('active', x === b); x.setAttribute('aria-selected', String(x === b)); });
     $$('.tab').forEach((t) => t.classList.toggle('hidden', t.id !== 'tab-' + b.dataset.tab));
     if (b.dataset.tab === 'themes') renderThemes();
     if (b.dataset.tab === 'songs') renderSongs();
@@ -588,9 +659,10 @@
     sel.replaceChildren(...displays.map((d) => el('option', { value: d.id }, d.label)));
     const nonPrimary = displays.find((d) => !d.primary);
     sel.value = String(S.outputDisplayId ?? st.displayId ?? (nonPrimary ? nonPrimary.id : displays[0].id));
-    $('#outputToggle').textContent = S.outputEnabled ? (st.windowed ? 'On (window)' : 'On') : 'Off';
-    $('#outputToggle').classList.toggle('on', !!S.outputEnabled);
-    $('#outputToggle').title = st.windowed ? 'Only one screen found — output is shown in a window. Plug in the HDMI screen.' : 'Turn the output on / off';
+    const tg = $('#outputToggle');
+    tg.setAttribute('aria-checked', String(!!S.outputEnabled));
+    tg.querySelector('.switch-text').textContent = S.outputEnabled ? (st.windowed ? 'Window' : 'On') : 'Off';
+    tg.title = st.windowed ? 'Only one screen found, so the output is shown in a window. Plug in the HDMI screen.' : 'Turn the output on / off';
   }
   $('#displaySel').onchange = async () => {
     S.outputDisplayId = +$('#displaySel').value;
@@ -631,7 +703,6 @@
   async function pump() {
     if (busy) return;
     busy = true;
-    $('#listenBtn').classList.add('busy');
     while (queue.length) {
       const wav = queue.shift();
       try {
@@ -643,7 +714,6 @@
       }
     }
     busy = false;
-    $('#listenBtn').classList.remove('busy');
   }
 
   function cleanText(t) {
@@ -656,7 +726,7 @@
     transcript.push(html);
     if (transcript.length > 40) transcript.shift();
     const box = $('#transcript');
-    box.innerHTML = transcript.map((h) => `<p>${h}</p>`).join('');
+    box.innerHTML = transcript.length ? transcript.map((h) => `<p>${h}</p>`).join('') : '<p class="placeholder">What the AI hears will appear here.</p>';
     box.scrollTop = box.scrollHeight;
   }
 
@@ -693,7 +763,7 @@
     const now = Date.now();
     const dupe = suggestions.find((s) => s.label === r.label.replace(/^Psalms /, 'Psalm ') && now - s.time < 45000);
     if (dupe) { dupe.time = now; renderSuggestions(dupe.id); return; }
-    const s = { id: uid(), label: r.label.replace(/^Psalms /, 'Psalm '), time: now, ref: { book: r.book, chapter: r.chapter, verse: r.verse, verseEnd: r.verseEnd } };
+    const s = { id: uid(), label: r.label.replace(/^Psalms /, 'Psalm '), time: now, contextual: !!r.contextual, ref: { book: r.book, chapter: r.chapter, verse: r.verse, verseEnd: r.verseEnd } };
     suggestions.unshift(s);
     if (suggestions.length > 25) suggestions.pop();
     renderSuggestions(s.id);
@@ -705,45 +775,63 @@
 
   function renderSuggestions(freshId) {
     const box = $('#suggestions');
-    if (!suggestions.length) { box.innerHTML = '<div class="empty muted small">Detected verses will appear here.</div>'; return; }
+    if (!suggestions.length) {
+      box.replaceChildren(emptyState('sparkles', 'No verses detected yet', 'When the preacher mentions a verse, it appears here.'));
+      return;
+    }
     box.replaceChildren(...suggestions.map((s) => {
       const v = s.ref.verse || 1;
       const txt = verseText(state.version, s.ref.book, s.ref.chapter, v);
       return el('div', { class: 'sug' + (s.id === freshId ? ' fresh' : '') },
-        el('div', { class: 'ref' }, s.label, el('span', { class: 'v' }, state.version)),
+        el('div', { class: 'ref' }, s.label,
+          s.contextual ? el('span', { class: 'ctx', title: 'Worked out from the chapter that was just read' }, 'Follow-up') : null,
+          el('span', { class: 'meta' }, `${state.version} · ${timeAgo(s.time)}`)),
         el('div', { class: 'acts' },
-          el('button', { class: 'btn small', onclick: () => openReference(s.ref) }, 'Preview'),
-          el('button', { class: 'btn small primary', onclick: () => { openReference(s.ref); goLive(); } }, 'Show')),
+          el('button', { class: 'btn', onclick: () => openReference(s.ref), 'aria-label': `Preview ${s.label}` }, 'Preview'),
+          el('button', { class: 'btn primary', onclick: () => { openReference(s.ref); goLive(); }, 'aria-label': `Show ${s.label} on screen` }, 'Show')),
         el('div', { class: 'txt' }, txt));
     }));
     setTimeout(() => $$('.sug.fresh').forEach((x) => x.classList.remove('fresh')), 4000);
   }
 
+  function timeAgo(t) {
+    const s = Math.round((Date.now() - t) / 1000);
+    return s < 10 ? 'just now' : s < 60 ? `${s}s ago` : `${Math.round(s / 60)} min ago`;
+  }
+  setInterval(() => { if (suggestions.length) $$('.sug .meta').forEach((m, i) => { m.textContent = `${state.version} · ${timeAgo(suggestions[i].time)}`; }); }, 15000);
+
   function setEngineStatus(text, warn) {
     $('#engineStatus').textContent = text;
-    $('#engineStatus').style.color = warn ? 'var(--warn)' : '';
+    $('#engineStatus').classList.toggle('warn', !!warn);
+  }
+
+  function setListenState(st, label) {
+    const b = $('#listenBtn');
+    b.dataset.state = st;
+    b.setAttribute('aria-pressed', String(st === 'listening'));
+    $('#listenLabel').textContent = label;
+    b.querySelector('.listen-icon').innerHTML = Icons.icon(st === 'loading' ? 'audio-lines' : st === 'listening' ? 'mic' : 'mic', 16);
   }
 
   async function startListening() {
     const models = await window.api.whisper.models();
     const m = models.find((x) => x.name === S.model);
     if (!m || !m.installed) {
-      toast('Download a speech model first (Settings → AI listening).', true);
+      toast('Download a speech model first. Opening setup.', true);
       openSettings();
       return;
     }
-    $('#listenLabel').textContent = 'Starting…';
+    setListenState('loading', 'Starting…');
     try {
       setEngineStatus('Loading speech model…');
       await window.api.whisper.start(S.model);
       await listener.start(S.micDeviceId);
-      $('#listenBtn').classList.add('active');
-      $('#listenLabel').textContent = 'Listening';
-      setEngineStatus(`${S.model} ready`);
-      addTranscript('<span class="note">Listening…</span>');
+      setListenState('listening', 'Listening');
+      setEngineStatus(`Model ${S.model}`);
+      addTranscript('<span class="placeholder">Listening…</span>');
     } catch (e) {
       listener.stop();
-      $('#listenLabel').textContent = 'Start listening';
+      setListenState('error', 'Start listening');
       setEngineStatus('Not running', true);
       toast(e.message, true);
     }
@@ -752,8 +840,7 @@
   function stopListening() {
     listener.stop();
     queue = [];
-    $('#listenBtn').classList.remove('active');
-    $('#listenLabel').textContent = 'Start listening';
+    setListenState('idle', 'Start listening');
     setEngineStatus('');
   }
 
@@ -790,10 +877,23 @@
       `${m.name} — ${m.size}${m.installed ? ' ✓ installed' : ''}`)));
     $('#modelSel').value = S.model;
     const cur = models.find((m) => m.name === S.model) || models[0];
-    $('#modelInfo').textContent = cur.note + (cur.installed ? ' · Installed.' : ' · Not downloaded yet (needs internet once).');
-    $('#downloadModel').disabled = cur.installed || cur.downloading;
-    $('#downloadModel').textContent = cur.downloading ? 'Downloading…' : cur.installed ? 'Downloaded' : `Download (${cur.size})`;
+    $('#modelInfo').innerHTML = `${esc(cur.note)}<br>` + (cur.installed
+      ? '<span class="ok">Installed and ready.</span>'
+      : `Not downloaded yet: ${esc(cur.size)}, needs internet once.`);
+    const dl = $('#downloadModel');
+    dl.disabled = cur.installed || cur.downloading;
+    dl.lastChild.textContent = cur.downloading ? 'Downloading…' : cur.installed ? 'Downloaded' : `Download (${cur.size})`;
+    updateSetupCard(models);
   }
+
+  async function updateSetupCard(models) {
+    models = models || await window.api.whisper.models();
+    const ready = models.some((m) => m.name === S.model && m.installed);
+    $('#stepModel').classList.toggle('done', ready);
+    $('#stepInput').classList.toggle('done', !!S.micDeviceId);
+    $('#aiSetup').classList.toggle('hidden', ready);
+  }
+  $('#openSetup').onclick = () => openSettings();
 
   function updateDownload(ev) {
     const bar = $('#downloadProgress');
@@ -805,14 +905,16 @@
 
   $('#settingsBtn').onclick = openSettings;
   $('#closeSettings').onclick = () => $('#settingsDlg').close();
-  $('#micSel').onchange = (e) => { S.micDeviceId = e.target.value; saveSettings(); if (listener.running) listener.start(S.micDeviceId); };
+  $('#closeSettingsX').onclick = () => $('#settingsDlg').close();
+  $('#settingsDlg').addEventListener('close', () => updateSetupCard());
+  $('#micSel').onchange = (e) => { S.micDeviceId = e.target.value; saveSettings(); updateSetupCard(); if (listener.running) listener.start(S.micDeviceId); };
   $('#modelSel').onchange = async (e) => {
     S.model = e.target.value; saveSettings(); renderModels();
     if (listener.running) { stopListening(); toast('Model changed — press Start listening again.'); }
   };
   $('#downloadModel').onclick = async () => {
     $('#downloadModel').disabled = true;
-    $('#downloadModel').textContent = 'Downloading…';
+    $('#downloadModel').lastChild.textContent = 'Downloading…';
     try { await window.api.whisper.download(S.model); } catch {}
     renderModels();
   };
@@ -840,6 +942,7 @@
   document.addEventListener('keydown', (e) => {
     if ($$('dialog[open]').length) return;
     const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
+    const onButton = /^(BUTTON|SUMMARY)$/.test(document.activeElement.tagName) || document.activeElement.getAttribute('role') === 'option';
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') {
       e.preventDefault();
       $$('.tabs button')[0].click();
@@ -847,6 +950,7 @@
       return;
     }
     if (typing) return;
+    if ((e.key === 'Enter' || e.key === ' ') && onButton) return;
     if (e.key === 'Enter') { e.preventDefault(); goLive(); }
     else if (e.key === 'Escape') clearLive();
     else if (e.key.toLowerCase() === 'b') toggleBlack();
@@ -859,6 +963,10 @@
   renderBooks();
   showChapter(42, 3);
   renderDisplays();
+  renderSuggestions();
+  $('#transcript').innerHTML = '<p class="placeholder">What the AI hears will appear here.</p>';
+  updateSetupCard();
+  updateLiveState();
   // Preload the other versions in the background so switching is instant.
   setTimeout(() => VERSIONS.forEach((v) => loadBible(v.code)), 800);
   window.__app = { state, setPreview, goLive, handleTranscript, openReference, setVersion, suggestions };
