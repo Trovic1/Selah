@@ -418,3 +418,4 @@ body {
 .g-meta .btn-row { flex-wrap: nowrap; align-items: center; gap: 6px; }
 .g-meta .use-label { font-size: 11px; color: var(--text-3); text-transform: uppercase; letter-spacing: .06em; font-weight: 600; margin-right: 2px; }
 .g-meta .use-label { white-space: nowrap; }
+.field .opt { font-style: normal; font-weight: 500; color: var(--text-3); font-size: 11px; margin-left: 4px; }

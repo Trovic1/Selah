@@ -30,6 +30,8 @@
     { code: 'ASV', name: 'American Standard Version' },
     { code: 'ESV', name: 'English Standard Version', online: true, keyField: 'esvKey' },
     { code: 'NIV', name: 'New International Version', online: true, keyField: 'apiBibleKey' },
+    { code: 'NKJV', name: 'New King James Version', online: true, keyField: 'apiBibleKey' },
+    { code: 'NLT', name: 'New Living Translation', online: true },
   ];
   const versionInfo = (code) => VERSIONS.find((v) => v.code === code);
 
@@ -63,7 +65,7 @@
 
   const isAvailable = (code) => {
     const v = versionInfo(code);
-    return !!v && (!v.online || !!(S[v.keyField] || '').trim());
+    return !!v && (!v.online || !v.keyField || !!(S[v.keyField] || '').trim());
   };
 
   async function loadBible(code) {
@@ -1013,6 +1015,8 @@
     $('#esvKey').value = S.esvKey || '';
     $('#apiBibleKey').value = S.apiBibleKey || '';
     $('#nivBibleId').value = S.nivBibleId || '';
+    $('#nkjvBibleId').value = S.nkjvBibleId || '';
+    $('#nltKey').value = S.nltKey || '';
     keyStatus();
     if (!$('#settingsDlg').open) $('#settingsDlg').showModal();
     if (section === 'bibles') $('#setBibles').scrollIntoView({ block: 'start' });
@@ -1077,18 +1081,22 @@
     $('#engineLog').textContent = (await window.api.whisper.log()) || '(empty)';
     $('#engineLog').classList.toggle('hidden');
   };
+  const STATUS_EL = { ESV: '#esvStatus', NIV: '#nivStatus', NKJV: '#nivStatus', NLT: '#nltStatus' };
   function keyStatus(code, text, kind) {
-    const set = (id, has) => { const e = $(id); e.textContent = has ? 'Key saved' : 'Not set up'; e.className = 'key-status' + (has ? ' ok' : ''); };
+    const set = (id, has, none = 'Not set up') => { const e = $(id); e.textContent = has ? 'Key saved' : none; e.className = 'key-status' + (has ? ' ok' : ''); };
     set('#esvStatus', !!(S.esvKey || '').trim());
     set('#nivStatus', !!(S.apiBibleKey || '').trim());
-    if (code) { const e = $(code === 'ESV' ? '#esvStatus' : '#nivStatus'); e.textContent = text; e.className = 'key-status ' + kind; }
+    set('#nltStatus', !!(S.nltKey || '').trim(), 'Free tier');
+    if (code) { const e = $(STATUS_EL[code]); e.textContent = text; e.className = 'key-status ' + kind; }
   }
   const saveKey = (field) => (e) => { S[field] = e.target.value.trim(); saveSettings(); keyStatus(); renderVersions(); };
   $('#esvKey').onchange = saveKey('esvKey');
   $('#apiBibleKey').onchange = saveKey('apiBibleKey');
+  $('#nltKey').onchange = saveKey('nltKey');
   $('#nivBibleId').onchange = (e) => { S.nivBibleId = e.target.value.trim(); saveSettings(); };
+  $('#nkjvBibleId').onchange = (e) => { S.nkjvBibleId = e.target.value.trim(); saveSettings(); };
   async function testKey(code) {
-    S.esvKey = $('#esvKey').value.trim(); S.apiBibleKey = $('#apiBibleKey').value.trim(); S.nivBibleId = $('#nivBibleId').value.trim();
+    for (const f of ['esvKey', 'apiBibleKey', 'nltKey', 'nivBibleId', 'nkjvBibleId']) S[f] = $('#' + f).value.trim();
     await window.api.store.set('settings', S);
     renderVersions();
     keyStatus(code, 'Testing…', '');
@@ -1103,6 +1111,8 @@
   }
   $('#testEsv').onclick = () => testKey('ESV');
   $('#testNiv').onclick = () => testKey('NIV');
+  $('#testNkjv').onclick = () => testKey('NKJV');
+  $('#testNlt').onclick = () => testKey('NLT');
   $('#combineRanges').onchange = (e) => { S.combineShortRanges = e.target.checked; saveSettings(); };
 
   // ---------------- buttons & keyboard ----------------

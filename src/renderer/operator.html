@@ -236,7 +236,7 @@
       </section>
       <section class="set-section" id="setBibles">
         <h3><i data-icon="book-open" data-size="16"></i>Bible versions</h3>
-        <p class="set-note">KJV, WEB and ASV are built in and work offline. ESV and NIV are copyrighted, so they can't be bundled.
+        <p class="set-note">KJV, WEB and ASV are built in and work offline. ESV, NIV, NKJV and NLT are copyrighted, so they can't be bundled.
           Each publisher offers a <b>free key for non-commercial church use</b>. Online versions need internet during service.</p>
         <div class="key-card">
           <div class="key-head"><b>ESV</b><span>English Standard Version · Crossway</span><span class="key-status" id="esvStatus"></span></div>
@@ -247,19 +247,33 @@
           </label>
         </div>
         <div class="key-card">
-          <div class="key-head"><b>NIV</b><span>New International Version · via API.Bible</span><span class="key-status" id="nivStatus"></span></div>
+          <div class="key-head"><b>NIV · NKJV</b><span>One key for both · via API.Bible</span><span class="key-status" id="nivStatus"></span></div>
           <label class="field"><span>API.Bible key</span>
             <div class="btn-row"><input id="apiBibleKey" class="grow" type="password" placeholder="Paste your key" autocomplete="off" spellcheck="false">
-              <button class="btn" id="testNiv">Test</button></div>
-            <small>Get a free key at <a href="https://scripture.api.bible/" target="_blank">scripture.api.bible</a>. NIV access depends on your API.Bible plan.</small>
+              <button class="btn" id="testNiv">Test NIV</button><button class="btn" id="testNkjv">Test NKJV</button></div>
+            <small>Get a free key at <a href="https://api.bible/" target="_blank">api.bible</a>. Which versions you get depends on your plan — if one is missing, add it on your API.Bible plan page.</small>
           </label>
           <details class="advanced">
-            <summary>Bible ID</summary>
-            <label class="field"><span>API.Bible Bible ID (default is the NIV)</span><input id="nivBibleId" placeholder="78a9f6124f344018-01" spellcheck="false"></label>
+            <summary>Bible IDs (found automatically)</summary>
+            <div class="field-row">
+              <label class="field grow"><span>NIV Bible ID</span><input id="nivBibleId" placeholder="Automatic" spellcheck="false"></label>
+              <label class="field grow"><span>NKJV Bible ID</span><input id="nkjvBibleId" placeholder="Automatic" spellcheck="false"></label>
+            </div>
           </details>
         </div>
+        <div class="key-card">
+          <div class="key-head"><b>NLT</b><span>New Living Translation · Tyndale</span><span class="key-status" id="nltStatus"></span></div>
+          <label class="field"><span>NLT API key <em class="opt">optional</em></span>
+            <div class="btn-row"><input id="nltKey" class="grow" type="password" placeholder="Works without a key (500 lookups a day)" autocomplete="off" spellcheck="false">
+              <button class="btn" id="testNlt">Test</button></div>
+            <small>NLT works straight away. For heavier use get a free key at <a href="https://api.nlt.to/" target="_blank">api.nlt.to</a>.</small>
+          </label>
+        </div>
         <p class="set-note small-print">ESV® text © 2001 by Crossway, a publishing ministry of Good News Publishers. Used by permission. <a href="https://www.esv.org/" target="_blank">www.esv.org</a><br>
-          NIV® text © 1973, 1978, 1984, 2011 by Biblica, Inc.® Used by permission. Online versions are kept in memory only (at most 500 ESV verses).</p>
+          NIV® text © 1973, 1978, 1984, 2011 by Biblica, Inc.® Used by permission.<br>
+          NKJV text © 1982 by Thomas Nelson. Used by permission.<br>
+          NLT text © 1996, 2004, 2015 by Tyndale House Foundation. Used by permission of Tyndale House Publishers.<br>
+          Online versions are kept in memory only (at most 500 ESV verses).</p>
       </section>
       <section class="set-section">
         <h3><i data-icon="book-open" data-size="16"></i>Scripture</h3>

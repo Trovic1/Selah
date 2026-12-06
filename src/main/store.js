@@ -61,6 +61,8 @@ const DEFAULTS = {
     esvKey: '',
     apiBibleKey: '',
     nivBibleId: '',
+    nkjvBibleId: '',
+    nltKey: '',
   },
   themes: DEFAULT_THEMES,
   songs: [
