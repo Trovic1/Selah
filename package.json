@@ -1,7 +1,8 @@
 {
   "name": "selah",
   "productName": "Selah",
-  "version": "0.1.0",
+  "version": "0.3.0",
+  "license": "MIT",
   "description": "Church presentation app that listens to the sermon and brings up Bible verses automatically.",
   "main": "src/main/main.js",
   "private": true,

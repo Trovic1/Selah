@@ -12,10 +12,10 @@
   <header class="topbar">
     <div class="brand" aria-label="Selah">
       <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
-        <rect width="32" height="32" rx="8" fill="url(#bm)"/>
-        <defs><linearGradient id="bm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4c1d95"/><stop offset="1" stop-color="#7c3aed"/></linearGradient></defs>
-        <g fill="#e8b85a"><rect x="9" y="11" width="2.4" height="7" rx="1.2"/><rect x="12.8" y="8" width="2.4" height="10" rx="1.2"/><rect x="16.6" y="6" width="2.4" height="12" rx="1.2"/><rect x="20.4" y="9" width="2.4" height="9" rx="1.2"/></g>
-        <path d="M6.5 20.5 15.4 22v4.2l-8.9-1.6zM25.5 20.5 16.6 22v4.2l8.9-1.6z" fill="#fff"/>
+        <rect width="32" height="32" rx="7" fill="#24272c"/>
+        <rect x=".5" y=".5" width="31" height="31" rx="6.5" fill="none" stroke="#3a3f46"/>
+        <g fill="#f0a830"><rect x="8" y="12" width="2.6" height="12" rx="1.3"/><rect x="12.4" y="8" width="2.6" height="16" rx="1.3"/><rect x="16.8" y="14" width="2.6" height="10" rx="1.3"/><rect x="21.2" y="10" width="2.6" height="14" rx="1.3"/></g>
+        <circle cx="24.5" cy="6.5" r="2.4" fill="#e5484d"/>
       </svg>
       <span class="brand-name">Selah</span>
     </div>
@@ -60,6 +60,7 @@
         <div class="search-field">
           <i data-icon="search" data-size="16"></i>
           <input id="bibleSearch" placeholder="John 3:16 or words" autocomplete="off" aria-label="Search the Bible">
+          <button class="clear-x hidden" id="clearSearch" aria-label="Clear search" title="Clear"><i data-icon="x" data-size="14"></i></button>
           <kbd>Ctrl F</kbd>
         </div>
         <div id="searchResults" class="results hidden" aria-label="Search results"></div>
@@ -159,13 +160,9 @@
           </div>
 
           <div id="aiSetup" class="setup-card hidden">
-            <div class="setup-title"><i data-icon="info" data-size="16"></i>Set up AI listening</div>
-            <ol class="setup-steps">
-              <li id="stepInput">Choose the audio input (mixer feed)</li>
-              <li id="stepModel">Download a speech model (one time)</li>
-              <li>Press <b>Start listening</b></li>
-            </ol>
-            <button class="btn primary" id="openSetup">Open setup</button>
+            <div class="setup-title"><i data-icon="circle-alert" data-size="16"></i>Speech model missing</div>
+            <span id="stepInput" class="hidden"></span><span id="stepModel" class="hidden"></span>
+            <button class="btn primary" id="openSetup">Open settings</button>
           </div>
 
           <div class="ai-toggles">
@@ -187,7 +184,6 @@
     <div class="dlg-head">
       <div>
         <h2 id="galleryTitle">Theme gallery</h2>
-        <div class="dlg-sub">Hover a theme to see it move. Pick one for scripture and one for songs.</div>
       </div>
       <div class="btn-row">
         <button class="btn" id="newTheme"><i data-icon="plus" data-size="16"></i>New theme</button>
@@ -234,51 +230,14 @@
           <pre id="engineLog" class="log hidden"></pre>
         </details>
       </section>
-      <section class="set-section" id="setBibles">
-        <h3><i data-icon="book-open" data-size="16"></i>Bible versions</h3>
-        <p class="set-note">KJV, WEB and ASV are built in and work offline. ESV, NIV, NKJV and NLT are copyrighted, so they can't be bundled.
-          Each publisher offers a <b>free key for non-commercial church use</b>. Online versions need internet during service.</p>
-        <div class="key-card">
-          <div class="key-head"><b>ESV</b><span>English Standard Version · Crossway</span><span class="key-status" id="esvStatus"></span></div>
-          <label class="field"><span>ESV API key</span>
-            <div class="btn-row"><input id="esvKey" class="grow" type="password" placeholder="Paste your key" autocomplete="off" spellcheck="false">
-              <button class="btn" id="testEsv">Test</button></div>
-            <small>Get a free key at <a href="https://api.esv.org/" target="_blank">api.esv.org</a> → create an account → "Create an application".</small>
-          </label>
-        </div>
-        <div class="key-card">
-          <div class="key-head"><b>NIV · NKJV</b><span>One key for both · via API.Bible</span><span class="key-status" id="nivStatus"></span></div>
-          <label class="field"><span>API.Bible key</span>
-            <div class="btn-row"><input id="apiBibleKey" class="grow" type="password" placeholder="Paste your key" autocomplete="off" spellcheck="false">
-              <button class="btn" id="testNiv">Test NIV</button><button class="btn" id="testNkjv">Test NKJV</button></div>
-            <small>Get a free key at <a href="https://api.bible/" target="_blank">api.bible</a>. Which versions you get depends on your plan — if one is missing, add it on your API.Bible plan page.</small>
-          </label>
-          <details class="advanced">
-            <summary>Bible IDs (found automatically)</summary>
-            <div class="field-row">
-              <label class="field grow"><span>NIV Bible ID</span><input id="nivBibleId" placeholder="Automatic" spellcheck="false"></label>
-              <label class="field grow"><span>NKJV Bible ID</span><input id="nkjvBibleId" placeholder="Automatic" spellcheck="false"></label>
-            </div>
-          </details>
-        </div>
-        <div class="key-card">
-          <div class="key-head"><b>NLT</b><span>New Living Translation · Tyndale</span><span class="key-status" id="nltStatus"></span></div>
-          <label class="field"><span>NLT API key <em class="opt">optional</em></span>
-            <div class="btn-row"><input id="nltKey" class="grow" type="password" placeholder="Works without a key (500 lookups a day)" autocomplete="off" spellcheck="false">
-              <button class="btn" id="testNlt">Test</button></div>
-            <small>NLT works straight away. For heavier use get a free key at <a href="https://api.nlt.to/" target="_blank">api.nlt.to</a>.</small>
-          </label>
-        </div>
-        <p class="set-note small-print">ESV® text © 2001 by Crossway, a publishing ministry of Good News Publishers. Used by permission. <a href="https://www.esv.org/" target="_blank">www.esv.org</a><br>
-          NIV® text © 1973, 1978, 1984, 2011 by Biblica, Inc.® Used by permission.<br>
-          NKJV text © 1982 by Thomas Nelson. Used by permission.<br>
-          NLT text © 1996, 2004, 2015 by Tyndale House Foundation. Used by permission of Tyndale House Publishers.<br>
-          Online versions are kept in memory only (at most 500 ESV verses).</p>
-      </section>
       <section class="set-section">
         <h3><i data-icon="book-open" data-size="16"></i>Scripture</h3>
         <label class="check"><input type="checkbox" id="combineRanges"><span>Show short verse ranges on one slide</span></label>
       </section>
+      <div class="credits">
+        <span class="glass-badge"><span class="gb-text">Speech by whisper.cpp</span></span>
+        <span class="glass-badge"><span class="gb-text">Public-domain Bibles</span></span>
+      </div>
     </div>
     <div class="dlg-foot"><button class="btn primary" id="closeSettings">Done</button></div>
   </dialog>
@@ -333,7 +292,7 @@
     </div>
   </dialog>
 
-  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+  <div id="toasts" class="toasts" aria-live="polite"></div>
 
   <script src="icons.js"></script>
   <script src="../shared/books.js"></script>

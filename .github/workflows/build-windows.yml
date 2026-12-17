@@ -53,6 +53,25 @@ jobs:
           cp whisper-src/LICENSE vendor/whisper/LICENSE-whisper.cpp.txt
           ls -la vendor/whisper
 
+      # The default speech model ships inside the installer, so nobody has to
+      # download anything after installing.
+      - name: Cache speech model
+        id: model-cache
+        uses: actions/cache@v4
+        with:
+          path: vendor/whisper/models
+          key: whisper-model-small.en-q5_1-v1
+
+      - name: Download speech model
+        if: steps.model-cache.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          mkdir -p vendor/whisper/models
+          curl -fL --retry 4 -o vendor/whisper/models/ggml-small.en-q5_1.bin \
+            https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small.en-q5_1.bin
+          ls -la vendor/whisper/models
+          test $(stat -c %s vendor/whisper/models/ggml-small.en-q5_1.bin) -gt 150000000
+
       - name: Build installer
         run: npx electron-builder --win nsis --x64 --publish never
         env:

@@ -18,10 +18,6 @@ contextBridge.exposeInMainWorld('api', {
     onState: on('output:state'),
     onSlide: on('slide'),
   },
-  bible: {
-    online: (code, book, chapter) => ipcRenderer.invoke('bible:online', code, book, chapter),
-    test: (code) => ipcRenderer.invoke('bible:onlineTest', code),
-  },
   displays: { list: () => ipcRenderer.invoke('displays:list'), onChanged: on('displays:changed') },
   media: { pick: () => ipcRenderer.invoke('media:pick') },
   songs: { importFiles: () => ipcRenderer.invoke('songs:import') },

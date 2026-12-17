@@ -1,53 +1,72 @@
 # Selah
 
-Church presentation app for Windows. It listens to the sermon through the mixer
-feed and brings up the Bible verse the preacher mentions. The operator confirms
-it, and the verse goes out full-screen on the HDMI screen.
+**Church presentation for Windows that hears the sermon and puts the verse on screen.**
 
-- **Bibles (offline):** KJV, WEB (World English Bible), ASV — all public domain.
-- **AI listening (offline):** whisper.cpp speech recognition runs on the laptop. No internet is
-  needed after the one-time model download.
-- **Understands:** "John chapter three verse sixteen", "Romans 8 28", "First Corinthians 13
-  verses 4 to 7", "Psalm a hundred and twenty one", follow-ups like "look at verse 18",
-  and version switches like "in the King James" / "American Standard".
-- **Songs:** type or import lyrics (.txt). A blank line starts a new slide.
-- **Themes:** colour, gradient, image or looping video backgrounds; fonts, shadow, lower-third
-  (green-screen) layout.
+[![Build](https://github.com/Trovic1/Selah/actions/workflows/build-windows.yml/badge.svg)](https://github.com/Trovic1/Selah/actions/workflows/build-windows.yml)
+[![Release](https://img.shields.io/github/v/release/Trovic1/Selah)](https://github.com/Trovic1/Selah/releases/latest)
+![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-0f1012)
+[![License: MIT](https://img.shields.io/badge/license-MIT-f0a830)](LICENSE)
 
-## Using it during service
+**[Download the latest installer](https://github.com/Trovic1/Selah/releases/latest)**
 
-1. Connect the HDMI screen. In the top bar, choose it under **Output**.
-2. Plug the mixer's aux/line out into the laptop (a USB audio interface is best).
-3. In **⚙ Settings**, pick the audio input and download a speech model once:
-   - `small.en` (466 MB): most laptops (i5/Ryzen 5, 8 GB RAM)
-   - `large-v3-turbo-q5_0` (547 MB): most accurate, for strong CPUs (i7/Ryzen 7, 16 GB)
-   - `base.en` (142 MB): old/slow laptops
-4. Press **Start listening**. Detected verses appear under *AI detection* and load into
-   **Preview**. Press **Enter** (or *Show*) to put the verse on screen.
+![Selah operator console](docs/console.png)
+
+The preacher says "turn with me to Psalm one twenty one". Selah hears it, loads the verse into
+Preview, and you press **Enter** to put it on the HDMI screen. Everything runs on the laptop:
+no accounts, no API keys, no internet during service.
+
+- **Six Bibles, offline:** KJV, BSB (Berean Standard), WEB, ASV, YLT (Young's Literal) and Darby. All public domain.
+- **Speech recognition built in:** whisper.cpp ships inside the installer. Nothing to download.
+- **Understands how people speak:** "John chapter three verse sixteen", "First Corinthians 13
+  verses 4 to 7", "Psalm a hundred and twenty one", "look at verse 18", "in the Berean".
+- **Songs:** type or paste lyrics. A blank line starts a new slide.
+- **Themes:** animated backgrounds, glass cards, lower thirds for live streams.
+
+![Theme gallery](docs/themes.png)
+
+## Install
+
+1. Download `Selah-Setup-x.y.z.exe` from [Releases](https://github.com/Trovic1/Selah/releases/latest).
+2. Run it. Windows may say *"Windows protected your PC"* because the app isn't code-signed yet:
+   click **More info → Run anyway**.
+3. Open Selah. Plug in the projector or TV, pick it next to the monitor icon in the top bar.
+
+## Use it in service
+
+1. Press **Start listening** (top bar). It uses the default microphone; pick the mixer feed in
+   Settings if you have one.
+2. When the preacher mentions a verse it appears under **AI detection** and in **Preview**.
+3. Press **Enter** to show it. The red tally light means it's on screen.
 
 | Key | Action |
 |---|---|
 | Enter | Show preview on screen |
-| → / ↓ / Space | Next verse / slide |
-| ← / ↑ | Previous verse / slide |
-| Esc | Clear text (keeps background) |
+| → / ↓ / Space | Next verse or slide |
+| ← / ↑ | Previous verse or slide |
+| Esc | Clear the text, keep the background |
 | B | Black screen |
-| Ctrl+F | Search (e.g. `jn 3 16`, `1 cor 13`, or words) |
+| Ctrl+F | Search: `jn 3 16`, `1 cor 13`, or words |
+
+![Selah on a 1366×768 laptop](docs/small-screen.png)
 
 ## Development
 
 ```bash
 npm install
-npm test          # reference-parser tests
-npm start         # run the app
+npm test
+npm start
 ```
 
-For speech recognition in development, put a `whisper-server` binary in `vendor/whisper/`,
-or set its path in Settings → Advanced.
+For speech in development, put a `whisper-server` binary in `vendor/whisper/` and a model in
+`vendor/whisper/models/`, or set the engine path in Settings → Advanced.
 
-The Windows installer is built by GitHub Actions (`.github/workflows/build-windows.yml`).
-It compiles whisper.cpp and packages everything with electron-builder. Download it from the
-run's **Artifacts**, or from Releases when you push a `v*` tag.
+The installer is built by GitHub Actions (`.github/workflows/build-windows.yml`): it compiles
+whisper.cpp, downloads the `small.en-q5_1` model and packages everything with electron-builder.
+Pushing a `v*` tag publishes a release.
 
-Bible data: KJV & ASV from scrollmapper/bible_databases; WEB from the `world-english-bible`
-package (public domain). Speech engine: whisper.cpp (MIT).
+Bible text: KJV, ASV, BSB, YLT and Darby from scrollmapper/bible_databases; WEB from the
+`world-english-bible` package. Speech: whisper.cpp (MIT). Fonts: IBM Plex, Inter and others (OFL).
+
+## License
+
+[MIT](LICENSE)

@@ -24,14 +24,21 @@
   };
   Icons.hydrate();
 
+  // Every checkbox gets a box whose tick draws itself.
+  const decorateChecks = (root) => root.querySelectorAll('input[type=checkbox]:not([data-drawn])').forEach((c) => {
+    c.dataset.drawn = '1';
+    c.insertAdjacentHTML('afterend', '<span class="cbox" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3.5 8.4l2.9 2.9 6.1-6.6"/></svg></span>');
+  });
+  decorateChecks(document);
+  new MutationObserver(() => decorateChecks(document)).observe(document.body, { childList: true, subtree: true });
+
   const VERSIONS = [
     { code: 'KJV', name: 'King James Version' },
+    { code: 'BSB', name: 'Berean Standard Bible' },
     { code: 'WEB', name: 'World English Bible' },
     { code: 'ASV', name: 'American Standard Version' },
-    { code: 'ESV', name: 'English Standard Version', online: true, keyField: 'esvKey' },
-    { code: 'NIV', name: 'New International Version', online: true, keyField: 'apiBibleKey' },
-    { code: 'NKJV', name: 'New King James Version', online: true, keyField: 'apiBibleKey' },
-    { code: 'NLT', name: 'New Living Translation', online: true },
+    { code: 'YLT', name: "Young's Literal Translation" },
+    { code: 'DBY', name: 'Darby Translation' },
   ];
   const versionInfo = (code) => VERSIONS.find((v) => v.code === code);
 
@@ -54,48 +61,56 @@
   function saveThemes() { window.api.store.set('themes', data.themes); }
   function saveSongs() { window.api.store.set('songs', data.songs); }
 
-  let toastTimer;
+  const CHECK_SVG = '<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="8.5"/><path d="M6 10.4l2.6 2.6 5.6-5.6"/></svg>';
   function toast(msg, err) {
-    const t = $('#toast');
-    t.replaceChildren(icon(err ? 'circle-alert' : 'check', 16), document.createTextNode(msg));
-    t.className = 'toast' + (err ? ' err' : '');
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => t.classList.add('hidden'), err ? 6000 : 2500);
+    const stack = $('#toasts');
+    const t = el('div', { class: 'toast' + (err ? ' err' : ''), role: err ? 'alert' : 'status' },
+      err ? icon('circle-alert', 16) : el('span', { class: 'drawn-check', html: CHECK_SVG }), el('span', { class: 'toast-msg' }, msg));
+    stack.prepend(t);
+    while (stack.children.length > 3) stack.lastElementChild.remove();
+    const close = () => {
+      if (t.classList.contains('out')) return;
+      t.classList.add('out');
+      setTimeout(() => t.remove(), 220);
+    };
+    t.onclick = close;
+    setTimeout(close, err ? 6000 : 2600);
   }
 
-  const isAvailable = (code) => {
-    const v = versionInfo(code);
-    return !!v && (!v.online || !v.keyField || !!(S[v.keyField] || '').trim());
-  };
+  /** Label swap: the old text slides up and out while the new one slides in from below. */
+  function swapText(node, text) {
+    if (node.dataset.text === text) return;
+    node.dataset.text = text;
+    node.classList.add('swap');
+    const old = node.querySelector('.sw-cur');
+    const next = el('span', { class: 'sw-cur sw-in' }, text);
+    if (old) { old.className = 'sw-old'; setTimeout(() => old.remove(), 220); } else node.textContent = '';
+    node.append(next);
+    requestAnimationFrame(() => requestAnimationFrame(() => next.classList.remove('sw-in')));
+  }
+
+  /** Restarts a one-shot CSS animation class. */
+  function replay(node, cls) {
+    node.classList.remove(cls);
+    void node.offsetWidth;
+    node.classList.add(cls);
+    node.addEventListener('animationend', () => node.classList.remove(cls), { once: true });
+  }
+
+  const isAvailable = (code) => !!versionInfo(code);
 
   async function loadBible(code) {
-    if (bibles[code]) return bibles[code];
-    if (versionInfo(code).online) {
-      // Online versions start empty (same shape as the KJV) and fill in a chapter at a time.
-      const kjv = await loadBible('KJV');
-      bibles[code] = { code, online: true, books: kjv.books.map((b) => b.map(() => null)) };
-    } else {
-      const r = await fetch(`../../data/bibles/${code.toLowerCase()}.json`);
-      bibles[code] = await r.json();
-    }
+    if (!bibles[code]) bibles[code] = fetch(`../../data/bibles/${code.toLowerCase()}.json`).then((r) => r.json());
+    bibles[code] = await bibles[code];
     return bibles[code];
   }
   await loadBible('KJV');
   if (isAvailable(S.version)) { state.version = S.version; await loadBible(state.version); }
 
-  const pending = new Map();
-  /** Makes sure a chapter of an online version is downloaded. Returns false if it couldn't be. */
-  async function ensureChapter(code, book, chapter) {
-    const bib = await loadBible(code);
-    if (!bib.online || bib.books[book][chapter - 1]) return true;
-    const key = `${code}:${book}:${chapter}`;
-    if (!pending.has(key)) {
-      pending.set(key, window.api.bible.online(code, book, chapter)
-        .then((verses) => { bib.books[book][chapter - 1] = verses; return true; })
-        .catch((e) => { toast(String(e.message || e).replace(/^Error invoking remote method '[^']+': (Error: )?/, ''), true); return false; })
-        .finally(() => pending.delete(key)));
-    }
-    return pending.get(key);
+  /** Every version is on the laptop, so this only makes sure the version is loaded. */
+  async function ensureChapter(code) {
+    await loadBible(code);
+    return true;
   }
 
   const struct = () => bibles.KJV;
@@ -204,6 +219,7 @@
     liveR.show(slide);
     $('#liveLabel').textContent = metaLabel(m);
     updateLiveState();
+    replay($('#liveCard'), 'punch');
     if (m.type === 'verse') state.context = { book: m.book, chapter: m.chapter };
     markCenter();
   }
@@ -272,18 +288,15 @@
     const seg = $('#versionSeg');
     seg.innerHTML = '';
     VERSIONS.forEach((v) => seg.append(el('button', {
-      class: (v.code === state.version ? 'active' : '') + (v.online ? ' online' : '') + (isAvailable(v.code) ? '' : ' needs-key'),
-      title: v.name + (v.online ? (isAvailable(v.code) ? ' — online (needs internet)' : ' — add a free API key in Settings to use') : ' — offline'),
+      class: v.code === state.version ? 'active' : '',
+      title: v.name,
       role: 'radio', 'aria-checked': String(v.code === state.version),
       onclick: () => setVersion(v.code),
-    }, v.code, v.online ? el('span', { class: 'online-dot', 'aria-hidden': 'true' }) : null)));
+    }, v.code)));
   }
 
   async function setVersion(code, fromAI) {
-    if (!isAvailable(code)) {
-      if (!fromAI) { toast(`${code} needs a free API key. Add it under Settings → Bible versions.`, true); openSettings('bibles'); }
-      return false;
-    }
+    if (!isAvailable(code)) return false;
     await loadBible(code);
     state.version = code;
     S.version = code;
@@ -346,14 +359,14 @@
     if (state.mode === 'bible') {
       $('#centerTitle').textContent = `${bookLabel(state.book)} ${state.chapter}`;
       const vi = versionInfo(state.version);
-      $('#centerSub').textContent = vi.name + (vi.online ? ' · online' : '');
+      $('#centerSub').textContent = vi.name;
       if (!bibles[state.version].books[state.book][state.chapter - 1]) {
         const want = `${state.version}:${state.book}:${state.chapter}`;
         list.replaceChildren(...Array.from({ length: 6 }, () => el('div', { class: 'verse skeleton' }, el('div', { class: 'n' }), el('div', { class: 't' }))));
         ensureChapter(state.version, state.book, state.chapter).then((ok) => {
           if (`${state.version}:${state.book}:${state.chapter}` !== want || state.mode !== 'bible') return;
           if (ok) renderCenter();
-          else list.replaceChildren(emptyState('circle-alert', `Couldn't load ${state.version}`, 'Check the internet connection and API key, or switch to KJV, WEB or ASV.'));
+          else list.replaceChildren(emptyState('circle-alert', `Couldn't open ${state.version}`, 'Pick another version.'));
         });
         return;
       }
@@ -448,16 +461,33 @@
 
   // search box: references or words
   let searchTimer;
-  $('#bibleSearch').addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(runSearch, 180); });
+  $('#bibleSearch').addEventListener('input', () => {
+    $('#clearSearch').classList.toggle('hidden', !$('#bibleSearch').value);
+    clearTimeout(searchTimer); searchTimer = setTimeout(runSearch, 180);
+  });
+  $('#clearSearch').onclick = () => {
+    const input = $('#bibleSearch');
+    const ghost = el('span', { class: 'dissolve', 'aria-hidden': 'true' }, input.value);
+    input.parentElement.append(ghost);
+    setTimeout(() => ghost.remove(), 420);
+    input.value = '';
+    $('#clearSearch').classList.add('hidden');
+    runSearch();
+    input.focus();
+  };
   $('#bibleSearch').addEventListener('keydown', (e) => {
     if (e.key === 'Enter') {
       const ref = RefParser.parseTyped(e.target.value, validate);
       if (ref) { openReference(ref); e.target.select(); $('#searchResults').classList.add('hidden'); }
-      else { const first = $('#searchResults .r'); if (first) first.click(); }
+      else {
+        const first = $('#searchResults .r');
+        if (first) first.click();
+        else if (e.target.value.trim()) replay($('#tab-bible .search-field'), 'shake');
+      }
       e.preventDefault();
       e.stopPropagation();
     }
-    if (e.key === 'Escape') { e.target.value = ''; runSearch(); e.target.blur(); e.stopPropagation(); }
+    if (e.key === 'Escape') { e.target.value = ''; $('#clearSearch').classList.add('hidden'); runSearch(); e.target.blur(); e.stopPropagation(); }
   });
 
   function runSearch() {
@@ -469,7 +499,7 @@
     if (ref) items.push({ ref, text: verseText(state.version, ref.book, ref.chapter, ref.verse || 1) });
     const words = q.toLowerCase().split(/\s+/).filter((w) => w.length > 1);
     if (words.length && q.length >= 3) {
-      const B = (bibles[state.version].online ? bibles.KJV : bibles[state.version]).books;
+      const B = bibles[state.version].books;
       outer: for (let b = 0; b < B.length; b++) for (let c = 0; c < B[b].length; c++) for (let v = 0; v < B[b][c].length; v++) {
         const t = B[b][c][v].toLowerCase();
         if (words.every((w) => t.includes(w))) {
@@ -611,15 +641,12 @@
       return el('div', { class: 'g-card' + (useS || useM ? ' in-use' : '') }, thumb(t, t.layout === 'lower' ? 'verse' : 'verse', true),
         el('div', { class: 'g-meta' },
           el('div', { class: 'name-row' }, el('b', {}, t.name),
-            useS ? el('span', { class: 'pill gold' }, 'Scripture') : null,
-            useM ? el('span', { class: 'pill' }, 'Songs') : null),
+            el('button', { class: 'icon-btn', title: 'Duplicate', 'aria-label': `Duplicate ${t.name}`, onclick: () => duplicateTheme(t) }, icon('plus', 16)),
+            el('button', { class: 'icon-btn', title: 'Edit', 'aria-label': `Edit ${t.name}`, onclick: () => editTheme(t.id) }, icon('pencil', 16))),
           el('span', { class: 'theme-tag' }, themeTag(t)),
           el('div', { class: 'btn-row' }, el('span', { class: 'use-label' }, 'Use for'),
             el('button', { class: 'btn' + (useS ? ' on' : ''), disabled: useS ? '' : null, onclick: () => useTheme(t, 'scripture') }, useS ? 'Scripture ✓' : 'Scripture'),
-            el('button', { class: 'btn' + (useM ? ' on' : ''), disabled: useM ? '' : null, onclick: () => useTheme(t, 'song') }, useM ? 'Songs ✓' : 'Songs'),
-            el('div', { class: 'spacer' }),
-            el('button', { class: 'icon-btn bordered', title: 'Duplicate', 'aria-label': `Duplicate ${t.name}`, onclick: () => duplicateTheme(t) }, icon('plus', 16)),
-            el('button', { class: 'icon-btn bordered', title: 'Edit', 'aria-label': `Edit ${t.name}`, onclick: () => editTheme(t.id) }, icon('pencil', 16)))));
+            el('button', { class: 'btn' + (useM ? ' on' : ''), disabled: useM ? '' : null, onclick: () => useTheme(t, 'song') }, useM ? 'Songs ✓' : 'Songs'))));
     }));
   }
 
@@ -632,6 +659,22 @@
   }
 
   $('#openGallery').onclick = () => { renderGallery(); $('#galleryDlg').showModal(); };
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  $('#galleryGrid').addEventListener('pointermove', (e) => {
+    const card = e.target.closest('.g-card');
+    if (!card || calm.matches) return;
+    const r = card.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+    card.style.setProperty('--ry', ((x - 0.5) * 12).toFixed(2) + 'deg');
+    card.style.setProperty('--rx', ((0.5 - y) * 10).toFixed(2) + 'deg');
+    card.style.setProperty('--gx', (x * 100).toFixed(1) + '%');
+    card.style.setProperty('--gy', (y * 100).toFixed(1) + '%');
+    card.classList.add('tilting');
+  });
+  $('#galleryGrid').addEventListener('pointerout', (e) => {
+    const card = e.target.closest('.g-card');
+    if (card && !card.contains(e.relatedTarget)) { card.classList.remove('tilting'); card.style.removeProperty('--rx'); card.style.removeProperty('--ry'); }
+  });
   $('#closeGallery').onclick = () => $('#galleryDlg').close();
 
   function refreshSlides() {
@@ -890,8 +933,7 @@
     const notes = [];
 
     for (const v of versions) {
-      if (!versionInfo(v.code)) notes.push(`${v.code} isn't available — staying on ${state.version}`);
-      else if (!isAvailable(v.code)) notes.push(`${v.code} needs an API key (Settings) — staying on ${state.version}`);
+      if (!versionInfo(v.code)) notes.push(`${v.code} isn't in Selah yet, staying on ${state.version}`);
       else if (S.autoVersion && v.code !== state.version) { await setVersion(v.code, true); }
     }
     for (const r of refs) {
@@ -947,18 +989,29 @@
   function setEngineStatus(text, warn) {
     $('#engineStatus').textContent = text;
     $('#engineStatus').classList.toggle('warn', !!warn);
+    $('#engineStatus').classList.toggle('loading', /…$/.test(text));
   }
 
   function setListenState(st, label) {
     const b = $('#listenBtn');
     b.dataset.state = st;
     b.setAttribute('aria-pressed', String(st === 'listening'));
-    $('#listenLabel').textContent = label;
+    swapText($('#listenLabel'), label);
     b.querySelector('.listen-icon').innerHTML = Icons.icon(st === 'loading' ? 'audio-lines' : st === 'listening' ? 'mic' : 'mic', 16);
   }
 
-  async function startListening() {
+  // Uses the built-in model when the chosen one isn't on this laptop.
+  async function usableModel() {
     const models = await window.api.whisper.models();
+    if (!models.some((x) => x.name === S.model && x.installed)) {
+      const built = models.find((x) => x.builtIn);
+      if (built) { S.model = built.name; saveSettings(); }
+    }
+    return models;
+  }
+
+  async function startListening() {
+    const models = await usableModel();
     const m = models.find((x) => x.name === S.model);
     if (!m || !m.installed) {
       toast('Download a speech model first. Opening setup.', true);
@@ -989,6 +1042,11 @@
   }
 
   $('#listenBtn').onclick = () => (listener.running ? stopListening() : startListening());
+  setTimeout(async () => {
+    const models = await usableModel();
+    if (!models.some((x) => x.name === S.model && x.installed) || listener.running) return;
+    try { await window.api.whisper.start(S.model); setEngineStatus('Ready'); } catch {}
+  }, 1500);
   window.api.whisper.onEvent((ev) => {
     if (ev.type === 'engine' && ev.state === 'stopped' && listener.running) {
       stopListening();
@@ -1012,25 +1070,20 @@
     $('#threads').value = S.threads || 0;
     $('#whisperPath').value = S.whisperPath || '';
     $('#combineRanges').checked = !!S.combineShortRanges;
-    $('#esvKey').value = S.esvKey || '';
-    $('#apiBibleKey').value = S.apiBibleKey || '';
-    $('#nivBibleId').value = S.nivBibleId || '';
-    $('#nkjvBibleId').value = S.nkjvBibleId || '';
-    $('#nltKey').value = S.nltKey || '';
-    keyStatus();
     if (!$('#settingsDlg').open) $('#settingsDlg').showModal();
-    if (section === 'bibles') $('#setBibles').scrollIntoView({ block: 'start' });
   }
 
   async function renderModels() {
     const models = await window.api.whisper.models();
     $('#modelSel').replaceChildren(...models.map((m) => el('option', { value: m.name },
-      `${m.name} — ${m.size}${m.installed ? ' ✓ installed' : ''}`)));
+      `${m.name} — ${m.builtIn ? 'built in' : m.size + (m.installed ? ' ✓ installed' : '')}`)));
     $('#modelSel').value = S.model;
     const cur = models.find((m) => m.name === S.model) || models[0];
     $('#modelInfo').innerHTML = `${esc(cur.note)}<br>` + (cur.installed
       ? '<span class="ok">Installed and ready.</span>'
       : `Not downloaded yet: ${esc(cur.size)}, needs internet once.`);
+    $('#downloadModel').classList.toggle('hidden', !!cur.builtIn);
+    $('#importModel').classList.toggle('hidden', !!cur.builtIn);
     const dl = $('#downloadModel');
     dl.disabled = cur.installed || cur.downloading;
     dl.lastChild.textContent = cur.downloading ? 'Downloading…' : cur.installed ? 'Downloaded' : `Download (${cur.size})`;
@@ -1081,38 +1134,6 @@
     $('#engineLog').textContent = (await window.api.whisper.log()) || '(empty)';
     $('#engineLog').classList.toggle('hidden');
   };
-  const STATUS_EL = { ESV: '#esvStatus', NIV: '#nivStatus', NKJV: '#nivStatus', NLT: '#nltStatus' };
-  function keyStatus(code, text, kind) {
-    const set = (id, has, none = 'Not set up') => { const e = $(id); e.textContent = has ? 'Key saved' : none; e.className = 'key-status' + (has ? ' ok' : ''); };
-    set('#esvStatus', !!(S.esvKey || '').trim());
-    set('#nivStatus', !!(S.apiBibleKey || '').trim());
-    set('#nltStatus', !!(S.nltKey || '').trim(), 'Free tier');
-    if (code) { const e = $(STATUS_EL[code]); e.textContent = text; e.className = 'key-status ' + kind; }
-  }
-  const saveKey = (field) => (e) => { S[field] = e.target.value.trim(); saveSettings(); keyStatus(); renderVersions(); };
-  $('#esvKey').onchange = saveKey('esvKey');
-  $('#apiBibleKey').onchange = saveKey('apiBibleKey');
-  $('#nltKey').onchange = saveKey('nltKey');
-  $('#nivBibleId').onchange = (e) => { S.nivBibleId = e.target.value.trim(); saveSettings(); };
-  $('#nkjvBibleId').onchange = (e) => { S.nkjvBibleId = e.target.value.trim(); saveSettings(); };
-  async function testKey(code) {
-    for (const f of ['esvKey', 'apiBibleKey', 'nltKey', 'nivBibleId', 'nkjvBibleId']) S[f] = $('#' + f).value.trim();
-    await window.api.store.set('settings', S);
-    renderVersions();
-    keyStatus(code, 'Testing…', '');
-    try {
-      const v = await window.api.bible.test(code);
-      keyStatus(code, 'Working ✓', 'ok');
-      toast(`${code} works: "${String(v).slice(0, 60)}…"`);
-    } catch (e) {
-      keyStatus(code, 'Failed', 'err');
-      toast(String(e.message || e).replace(/^Error invoking remote method '[^']+': (Error: )?/, ''), true);
-    }
-  }
-  $('#testEsv').onclick = () => testKey('ESV');
-  $('#testNiv').onclick = () => testKey('NIV');
-  $('#testNkjv').onclick = () => testKey('NKJV');
-  $('#testNlt').onclick = () => testKey('NLT');
   $('#combineRanges').onchange = (e) => { S.combineShortRanges = e.target.checked; saveSettings(); };
 
   // ---------------- buttons & keyboard ----------------

@@ -81,6 +81,9 @@ test('versions', () => {
   assert.deepStrictEqual(v('World English Bible'), ['WEB']);
   assert.deepStrictEqual(v('amplified version please'), ['AMP']);
   assert.deepStrictEqual(v('NIV, then KJV'), ['NIV', 'KJV']);
+  assert.deepStrictEqual(v('the Berean Standard Bible says'), ['BSB']);
+  assert.deepStrictEqual(v("Young's Literal has it"), ['YLT']);
+  assert.deepStrictEqual(v('in the Darby translation'), ['DBY']);
 });
 
 test('number normalization', () => {

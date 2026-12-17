@@ -1,6 +1,6 @@
 // Runs whisper.cpp's whisper-server as a background process and sends it audio
-// chunks. Everything stays on this computer — no internet needed after the
-// model file has been downloaded once.
+// chunks. Everything stays on this computer. The default model ships inside the
+// installer, so listening works offline from the first launch.
 const { app, net } = require('electron');
 const { spawn } = require('child_process');
 const fs = require('fs');
@@ -9,8 +9,9 @@ const os = require('os');
 const netMod = require('net');
 
 const MODELS = {
+  'small.en-q5_1': { file: 'ggml-small.en-q5_1.bin', size: '181 MB', note: 'Built in. Good accuracy on most laptops', bundled: true },
   'base.en': { file: 'ggml-base.en.bin', size: '142 MB', note: 'Fastest, weakest — older/slow laptops only' },
-  'small.en': { file: 'ggml-small.en.bin', size: '466 MB', note: 'Good balance — recommended for most laptops' },
+  'small.en': { file: 'ggml-small.en.bin', size: '466 MB', note: 'Slightly more accurate than the built-in model' },
   'large-v3-turbo-q5_0': { file: 'ggml-large-v3-turbo-q5_0.bin', size: '547 MB', note: 'Most accurate — needs a strong CPU (i7/Ryzen 7)' },
   'medium.en': { file: 'ggml-medium.en.bin', size: '1.5 GB', note: 'Very accurate, slower' },
 };
@@ -39,12 +40,24 @@ class Whisper {
     return d;
   }
 
-  modelPath(name) { return path.join(this.modelsDir(), MODELS[name].file); }
+  /** Where a model that ships with the app lives, if it does. */
+  bundledPath(name) {
+    const m = MODELS[name];
+    if (!m || !m.bundled) return null;
+    const candidates = [
+      path.join(process.resourcesPath || '', 'whisper', 'models', m.file),
+      path.join(app.getAppPath(), 'vendor', 'whisper', 'models', m.file),
+    ];
+    return candidates.find((p) => fs.existsSync(p)) || null;
+  }
+
+  modelPath(name) { return this.bundledPath(name) || path.join(this.modelsDir(), MODELS[name].file); }
 
   listModels() {
     return Object.entries(MODELS).map(([name, m]) => ({
       name, ...m,
       installed: fs.existsSync(this.modelPath(name)),
+      builtIn: !!this.bundledPath(name),
       downloading: this.downloads.has(name),
     }));
   }

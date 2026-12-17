@@ -48,21 +48,16 @@ const DEFAULTS = {
     outputDisplayId: null,
     outputEnabled: true,
     micDeviceId: '',
-    model: 'small.en',
+    model: 'small.en-q5_1',
     autoVersion: true,
     autoPreview: true,
     whisperPath: '',
     threads: 0,
     sensitivity: 0.5,
-    scriptureTheme: 'selah-aurora',
+    scriptureTheme: 'deep-ocean',
     songTheme: 'sanctuary-gold',
     themesVersion: THEMES_VERSION,
     combineShortRanges: true,
-    esvKey: '',
-    apiBibleKey: '',
-    nivBibleId: '',
-    nkjvBibleId: '',
-    nltKey: '',
   },
   themes: DEFAULT_THEMES,
   songs: [
@@ -94,7 +89,7 @@ class Store {
     const lg = this.data.themes.findIndex((t) => t.id === 'lower-green');
     if (lg >= 0) this.data.themes[lg] = DEFAULT_THEMES.find((t) => t.id === 'lower-green');
     this.data.themes = [...added.filter((t) => t.id !== 'lower-green'), ...this.data.themes];
-    if (oldDefaults.includes(st.scriptureTheme)) st.scriptureTheme = 'selah-aurora';
+    if (oldDefaults.includes(st.scriptureTheme)) st.scriptureTheme = 'deep-ocean';
     if (oldDefaults.includes(st.songTheme)) st.songTheme = 'sanctuary-gold';
     st.themesVersion = THEMES_VERSION;
   }
