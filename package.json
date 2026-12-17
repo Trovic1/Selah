@@ -24,6 +24,7 @@
     "directories": { "output": "dist", "buildResources": "build" },
     "win": { "target": "nsis", "icon": "build/icon.png" },
     "nsis": {
+      "artifactName": "Selah-Setup-${version}.${ext}",
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
